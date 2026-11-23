@@ -82,6 +82,7 @@ Kuriyona.com/
 ├── app/                        Nuxt 应用（核心代码）
 │   ├── app.vue                 根组件：AppBackground + NuxtLayout/NuxtPage + AppBar + ToastHost + i18n locale watcher
 │   ├── app.config.ts           defineAppConfig：把 app/data/ 的 profile / links / nav / timeline 合成一份 AppConfig
+│   ├── error.vue               404 / 错误页（终端风）：替换 app.vue 独立渲染，自挂字体、noindex、SearchModal
 │   ├── assets/css/             main.css（@import 汇总）· fonts.css（字体变量：Inter + Source Han Sans CN/TW/JP + Maple Mono + Resource Han Rounded CN/TW/JP，不含图标字体）· base.css（设计令牌/主题/版式宽度令牌/滚动条/光标）· surface.css（.k-surface/.k-glass/.k-glass-bar/.k-interactive/.k-scrim）· utilities.css（.link/.trans-*）
 │   ├── assets/icons/           背景平铺图案 SVG（白色填充；勿再给 <pattern> 内 <image> 加 CSS filter，iOS WebKit 下整层不渲染）
 │   ├── components/             自动导入，按用途分目录（组件名只取文件名，见 Key Conventions）
@@ -96,7 +97,7 @@ Kuriyona.com/
 │   ├── pages/                  路由页面（见下表）：index · trans · devices · blog/{index,[slug]} · timeline · friends-and-links · ask-box/{index,ask} · admin/*
 │   ├── stores/main.ts          Pinia：JWT（Turnstile 验证后存）
 │   ├── types/                  客户端共享类型（显式 import，不自动导入）：city.ts（/api/city）· music.ts（歌单 / 歌词）· cloudflare.ts（cloudflarestatus summary 的节点部分）
-│   ├── utils/                  自动导入：api.ts（ky 的 fetchApi，`beforeRequest` 每请求注入 X-Auth-Key）· time.ts（dayjs 封装 + setDayjsLocale）· greet.ts（控制台留言，读 greet.txt）· boundaryCache.ts（高德边界 IndexedDB 缓存）· adminError.ts · aiReview.ts · pagefind.ts · markdownPage.ts（页面 Markdown → HTML/组件块）· icons.gen.ts（生成，勿手改）· weatherIcon.ts · highlightMotion.ts
+│   ├── utils/                  自动导入：api.ts（ky 的 fetchApi，`beforeRequest` 每请求注入 X-Auth-Key）· time.ts（dayjs 封装 + setDayjsLocale）· greet.ts（控制台留言，读 greet.txt）· boundaryCache.ts（高德边界 IndexedDB 缓存）· adminError.ts · aiReview.ts · pagefind.ts · markdownPage.ts（页面 Markdown → HTML/组件块）· icons.gen.ts（生成，勿手改）· weatherIcon.ts · highlightMotion.ts · fontLinks.ts（字体 CDN 与按 locale 生成的 head link，app.vue / error.vue 共用）
 │   ├── content/blog/<lang>/    博客 Markdown 源（zh-Hans/zh-Hant/en/ja）
 │   ├── content/pages/index/    首页介绍 Markdown 源（`<lang>.md`：zh-Hans / zh-Hant / en / ja；缺版本时回退 zh-Hans）
 │   └── data/                   appConfig 数据：profile.json（info/contact/tech_stack/languages/games）· links.json（main/others/links）· nav.ts（导航，`onAbout` 派生 aboutNav）· timeline.ts（时间线）· devices.json（`/devices`；`primary` 主设备光晕 + 「主要设备」徽标，`retired` 卡片降不透明度 + 「不再使用」徽标）· adminNav.ts（管理端导航，侧栏与顶栏标题共用）
@@ -255,6 +256,7 @@ bun scripts/upload-blog-og.ts           # 上传 → img/site/og/...（--dry-run
 - **`package.json` 的 `"type": "module"`**: 消除 `nuxt.config.ts` 触发的 `MODULE_TYPELESS_PACKAGE_JSON` 警告（Nuxt dev 会把它计入 `✕ 1 error`）。
 - **Compile-time globals**: `GIT_HASH` / `BUILD_TIME` 在 `nuxt.config.ts` `define`（声明于 `vite-env.d.ts`）。
 - **`dist/` 会被 dev 启动清空**: `nitro.output.publicDir = 'dist'`（同时是 wrangler 的 `assets.directory` 与 SSG 输出），Nitro `prepare()` 每次 dev 启动 `rm -rf` 它。所以**别把需跨 dev 重启保留的产物放 `dist/`**（PageFind 索引因此落 `.cache/pagefind`）。
+- **404 页（`app/error.vue`）**: Nuxt 错误页替换 `app.vue` 独立渲染 —— 字体 link（`app/utils/fontLinks.ts`）、`<html lang>`、`noindex`、`<SearchModal>` 与 `Ctrl+K` 都得在错误页里自己挂，别指望 app.vue 那份。页内所有跳转必须 `clearError({ redirect })`：错误态下 `NuxtPage` 不再挂载，普通 `<NuxtLink>` 不会离开错误页。`not_found_handling: "404-page"` 让任意未知路径都吃同一份静态 `404.html`，所以请求路径只能在客户端从 `window.location` 读（SSR 先渲染占位符）；文案 key 是 `not-found.*`，标题取 `global.not-found`。
 - **Env vars**: Worker 从 `c.env` 读，每请求校验必需项（缺失返回 500 `[config] 缺少必需的环境变量: <KEY>`）。本地模板 `.dev.vars.example`（复制为 `.dev.vars`，gitignored），生产 `wrangler secret put`。必需 7 项：`JWT_SECRET`、`AUTH_KEY`、`TURNSTILE_SECRET_KEY`、`ENDPOINT`、`ACCESS_KEY_ID`、`SECRET_ACCESS_KEY`、`BUCKET_NAME`（`DB`/`STATUS_KV` 由 binding 提供）。可选：`AMAP_KEY`（城市地图出图取边界 + 查天气中心点；缺失时相关端点 500 / 回退默认城市中心点）、`CF_API_TOKEN`（`/admin/cache`，需 **Zone:Read + Cache Purge**；缺失时 `/cache/*` 报 500）。
 - **API client**: `app/utils/api.ts` 导出 ky 的 `fetchApi`，自动注入 `X-Auth-Key`（来自 `localStorage.API_KEY`）。开发 host `https://kuriyona-api.localhost/api`，生产同源 `/api`。
 - **Admin auth**: `useStorage('API_KEY')`，`fetchApi` 的 `beforeRequest` 每请求现读（改密钥即时生效）。**必须用 `X-Auth-Key` 头，不能用 `Authorization`** —— 后者是 JWT 通道，而公开接口也走同一个客户端。
