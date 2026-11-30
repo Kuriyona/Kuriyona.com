@@ -9,7 +9,7 @@ const nameOf = (game: { name?: string; i18nKey?: string }) =>
 </script>
 
 <template>
-  <div>
+  <div class="relative">
     <h2 class="text-lg font-bold">
       <button
         type="button"
@@ -25,7 +25,7 @@ const nameOf = (game: { name?: string; i18nKey?: string }) =>
           class="text-xl text-(--color-text-3)" />
       </button>
     </h2>
-    <div v-show="open" :id="panelId" class="mt-4">
+    <div v-show="open" :id="panelId" class="games-overlay">
       <h3 class="mb-3 text-base font-bold">{{ $t('about.games.title') }}</h3>
       <div class="flex flex-wrap items-center gap-2">
         <a
@@ -42,3 +42,36 @@ const nameOf = (game: { name?: string; i18nKey?: string }) =>
     </div>
   </div>
 </template>
+
+<style scoped>
+/* 展开区无缝续接所在卡片：绝对定位脱离文档流，沿用当前表面的底色与描边，
+   左右外扩抵消卡片内边距，只补左右下三边，看起来就是原卡片向下延长。 */
+.games-overlay {
+  position: absolute;
+  inset-inline: calc(-1rem - 1px);
+  top: 100%;
+  z-index: 20;
+  padding: 0.75rem 1rem 1rem;
+  border-radius: 0 0 0.75rem 0.75rem;
+  background-color: var(--card-bg, var(--color-card-1-bg));
+  border: 1px solid var(--card-border, var(--color-card-1-border));
+  border-top: 0;
+  box-shadow: var(--shadow-floating);
+  /* 顶部阴影会把接缝画出来，裁掉上边、只留下左右下三面的投影 */
+  clip-path: inset(0 -100px -100px -100px);
+}
+
+/* 竖屏/单列布局（与首页左右分栏的断点一致）：不浮层，按普通块正常延长卡片 */
+@media (width < 64rem) {
+  .games-overlay {
+    position: static;
+    margin-top: 1rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    clip-path: none;
+  }
+}
+</style>
