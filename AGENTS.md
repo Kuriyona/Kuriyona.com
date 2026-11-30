@@ -166,7 +166,7 @@ Kuriyona.com/
 | `BlogToc`         | `blog/`     | 文章目录（正文内联卡片 / 宽屏保留区 / 顶栏窄屏面板共用）                                          |
 | `CardCityMap`     | `home/`     | 常住城市地图 + 实时天气                                                                           |
 | `CardContact`     | `home/`     | 社交与联系方式（分组网格 + 二维码弹窗）                                                           |
-| `CardGames`       | `home/`     | 常玩游戏卡片（**当前无引用**）                                                                    |
+| `CardGames`       | `home/`     | 首页「关于我」底部「更多」展开的常玩游戏小图列表（默认收起）                                      |
 | `ReserveClock`    | `reserve/`  | 保留区时钟（客户端计时，SSR 渲染占位符）                                                          |
 | `ReserveNav`      | `reserve/`  | 保留区站点导航（当前页高亮）                                                                      |
 | `ReserveArticles` | `reserve/`  | 保留区当前语言最近 3 篇文章                                                                       |

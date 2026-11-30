@@ -49,6 +49,7 @@ onMounted(() => {
     <div class="grid grid-cols-1 min-lg:grid-cols-[2fr_1fr] gap-4">
       <KCard :title="$t('about.about-me')">
         <KMarkdownPage :source="intro" />
+        <CardGames class="mt-4" />
       </KCard>
       <div class="flex flex-col min-sm:max-lg:flex-row gap-4 max-sm:max-h-80">
         <CardCityMap
