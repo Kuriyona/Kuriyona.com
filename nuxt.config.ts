@@ -6,10 +6,10 @@ import { resolve, extname } from 'path';
 const gitHash = child_process.execSync('git rev-parse --short HEAD').toString().trim();
 
 const locales = [
-  { code: 'zh-Hans', name: '简体中文', file: 'zh-Hans.json' },
-  { code: 'zh-Hant', name: '繁体中文', file: 'zh-Hant.json' },
-  { code: 'en', name: 'English', file: 'en.json' },
-  { code: 'ja', name: '日本語', file: 'ja.json' },
+  { code: 'zh-Hans', name: '简体中文', files: ['zh-Hans.json', 'intro.zh-Hans.json'] },
+  { code: 'zh-Hant', name: '繁体中文', files: ['zh-Hant.json', 'intro.zh-Hant.json'] },
+  { code: 'en', name: 'English', files: ['en.json', 'intro.en.json'] },
+  { code: 'ja', name: '日本語', files: ['ja.json', 'intro.ja.json'] },
 ];
 
 export default defineNuxtConfig({

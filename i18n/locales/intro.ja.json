@@ -1,0 +1,12 @@
+{
+  "intro.body": "中国の大学生です。いろいろな小道具を作ったり、フロントエンド開発やデザイン・設定を作ったりするのが好きです。\n比較的カジュアルなゲームや都市建設・経営系のゲームを遊ぶのが好きで、たぶん半分は鉄道ファンでもあります（？）。",
+  "intro.chip.birth": "生まれた日 {date}",
+  "intro.chip.favorite-color": "好きな色 : {color}（淡い紫）",
+  "intro.chip.gaht": "GAHT 中の MtF",
+  "intro.chip.mbti": "MBTI : {mbti}",
+  "intro.greeting": "こんにちは、Kuriyona です。この名前より「未晞（ウェイシー）」と呼ばれるほうが好きです。",
+  "intro.language.en": "基本的な英語",
+  "intro.language.ja": "勉強中の日本語",
+  "intro.language.zh": "中国語",
+  "intro.skills-note": "2021 年ごろに情報オリンピック（C++）を始めましたが、その後はほとんど触っていません。2023 年の初めからフロントエンド開発を始め、ずっと Vue と TypeScript、そしてフロントエンド全般が好きです。"
+}

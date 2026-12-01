@@ -95,9 +95,8 @@ Kuriyona.com/
 │   ├── pages/                  index · trans · devices · blog/{index,[slug]} · timeline · friends-and-links · ask-box/{index,ask} · admin/index（单路由，`?tab=`）
 │   ├── stores/main.ts          Pinia：JWT（Turnstile 验证后存）
 │   ├── types/                  客户端共享类型（显式 import）：city.ts · music.ts · cloudflare.ts
-│   ├── utils/                  自动导入：api.ts · time.ts · greet.ts · boundaryCache.ts · adminError.ts · aiReview.ts · pagefind.ts · markdownPage.ts · icons.gen.ts（生成，勿手改）· weatherIcon.ts · highlightMotion.ts · fontLinks.ts
+│   ├── utils/                  自动导入：api.ts · time.ts · greet.ts · boundaryCache.ts · adminError.ts · aiReview.ts · pagefind.ts · icons.gen.ts（生成，勿手改）· weatherIcon.ts · highlightMotion.ts · fontLinks.ts
 │   ├── content/blog/<lang>/    博客 Markdown 源（zh-Hans/zh-Hant/en/ja）
-│   ├── content/pages/index/    首页介绍 Markdown 源（`<lang>.md`，缺版本回退 zh-Hans）
 │   └── data/                   profile.json · links.json · nav.ts · timeline.ts · devices.json · adminNav.ts
 ├── server/                     Nitro API：utils.ts（markdown-exit + Shiki + TOC + 外链图标）· api/articles.ts · api/articles/[slug].ts
 ├── scripts/                    generate-icons.ts · generate-blog-og.ts · upload-blog-og.ts · download-fonts.ts · generate-zh-hant.ts · sort-i18n.ts · check-contrast.ts · check-blog-dates.ts · tsconfig.json
@@ -135,9 +134,8 @@ Kuriyona.com/
 | `KIcon`         | 图标（Iconify；`name` 为 `prefix:name` 全名，尺寸用字号类，单色 currentColor）|
 | `KNavCard`      | 导航 / 友链矩形卡片（title/desc/trans）                                       |
 | `KPersonCard`   | 重要的人卡片（relationKey 徽标 + name/desc + links）                          |
-| `KChips`        | chips 行（`content` 一行一个；solid/outline）                                 |
+| `KChips`        | chips 行（声明式 `items: { text, icon? }[]`；solid/outline）                  |
 | `KMarkdown`     | Markdown 渲染（markdown-exit + github-markdown-css）                          |
-| `KMarkdownPage` | 页面 Markdown 渲染（`source` 为 `?raw` 文本；`<组件>` 块映射真实组件）        |
 
 ### 页面与功能组件
 
@@ -164,7 +162,7 @@ Kuriyona.com/
 
 | 路由                        | 文件                                | 说明                                                                                               |
 | --------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `/`                         | `pages/index.vue`                   | 半屏 Hero + 关于我卡片（`content/pages/index/<lang>.md`）+ 右栏（城市 / 出生天数 / 名字卡）+ 技能、导航、社交 |
+| `/`                         | `pages/index.vue`                   | 半屏 Hero + 关于我卡片（template 渲染；结构在 `profile.json`，文案在 `intro.*`，含技能）+ 右栏（城市 / 出生天数 / 名字卡）+ 导航、社交 |
 | `/trans`                    | `pages/trans/index.vue`             | 半屏 hero + 关于我 + 跨性别科普问答 + 性别探索计数 + 性别认同历程 + 资源链接                        |
 | `/devices`                  | `pages/devices/index.vue`           | 设备配置（在役在前，`retired` 灰度置后）                                                           |
 | `/blog`                     | `pages/blog/index.vue`              | 文章列表（按语言过滤；语言标签是 button，不切换站点语言，不产生可爬的 `?lang` 链接）               |
@@ -245,12 +243,12 @@ bun scripts/upload-blog-og.ts           # 上传（--dry-run 只打印键）
 
 - **I18n**: `useI18n` / `$t()` 自动导入；客户端共享类型放 `app/types/`（显式 import，不自动导入）。
 - **I18n key 约定**: kebab-case，全局通用归 `global.*`；页面级文案按路由命名空间，标题一律 `<路径各段以 . 连接>.title`，其余同前缀，顶栏面包屑据此取标题；4 个语言文件 key 集合必须一致，改动后 `pnpm fmt` 排序。
+- **首页介绍文案**: 在 `i18n/locales/intro.<locale>.json`，经 `nuxt.config.ts` 里各 locale 的 `files` 与主语言文件合并；chips / 技能结构在 `app/data/profile.json`（`chips`、`tech_stack`、`languages`，语言名用 `i18nKey`），首页只做 template 拼装。
 - **Dayjs locale sync**: `setDayjsLocale(locale)` 在 locale 变化时调用（app.vue watcher 已做）；另提供 `formatRelativeTime`。别叫 `setLocale`（与 vue-i18n 自动导入同名）。
 - **文章语言与站点语言解耦**: 博客详情用 `?lang=<code>` 选正文版本，不调用 `setLocale`；语言切换用 `<button>`，路径固定当前站点 locale，静态 HTML 里不能出现带 `?lang` 的 `<a>`。详情页只列实际存在的版本，canonical 指向所选版本正式路由；切换后重新初始化代码块复制、标题锚点与目录滚动监听。
 - **博客 AI 标注**: `aiGenerated: true` 表示含 AI 内容；`aiReview` 仅在含 AI 内容时填，取值 `rough` / `basic` / `full`；`aiTranslated: true` 表示 AI 翻译。经 `server/utils.ts` 白名单透传，缺省 false。列表与详情按需显示徽标。
 - **文章日期**: `date` 首次发布、`edit` 最后修改正文；每次修改文章都要把 `edit` 更新为当天。`bun scripts/check-blog-dates.ts` 校验两者与 git 提交日期，机械提交经 `IGNORED_COMMIT_PATTERNS` 排除。
 - **zh-Hant 由 zh-Hans 生成**: `pnpm gen:zh-hant [slug...]` 用 OpenCC 转换，生成结果直接提交，不要手改。行内代码原样保留；`date` / `edit` / `aiGenerated` / `aiReview` 保持原值。
-- **页面 Markdown（首页介绍）**: 正文在 `app/content/pages/index/<lang>.md`，`import.meta.glob(..., { eager: true })` 构建期读入，缺版本回退 `zh-Hans`。`KMarkdownPage` 用 markdown-exit 转 HTML，独占一行的 `<组件 …>…</组件>` 映射 `COMPONENTS` 表（当前只有 `<Chips>`），组件用 `content` prop。新增组件 = 在 `COMPONENTS` 登记并保持 `content` 约定。`KMarkdown`（文章）不复用。
 
 ### 字体、样式与布局
 

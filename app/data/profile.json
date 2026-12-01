@@ -94,6 +94,12 @@
       "group": "social"
     }
   ],
+  "chips": [
+    { "icon": "material-symbols:cake", "i18nKey": "intro.chip.birth" },
+    { "icon": "material-symbols:psychology", "i18nKey": "intro.chip.mbti" },
+    { "icon": "material-symbols:palette", "i18nKey": "intro.chip.favorite-color" },
+    { "icon": "material-symbols:transgender", "i18nKey": "intro.chip.gaht" }
+  ],
   "tech_stack": [
     { "name": "JavaScript", "icon": "simple-icons:javascript" },
     { "name": "TypeScript", "icon": "simple-icons:typescript" },
@@ -108,9 +114,9 @@
     { "name": "Markdown", "icon": "simple-icons:markdown" }
   ],
   "languages": [
-    { "name": "中文/普通话", "icon": "ZH" },
-    { "name": "English", "icon": "EN" },
-    { "name": "日本語", "icon": "JP" }
+    { "i18nKey": "intro.language.zh" },
+    { "i18nKey": "intro.language.en" },
+    { "i18nKey": "intro.language.ja" }
   ],
   "games": [
     {

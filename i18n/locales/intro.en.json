@@ -1,0 +1,12 @@
+{
+  "intro.body": "I'm a university student. I like building all kinds of little gizmos, doing front-end development, and working on design and worldbuilding.\nI enjoy fairly casual games and city-building/management games — and I might be half a rail transit enthusiast too (?).",
+  "intro.chip.birth": "Born on {date}",
+  "intro.chip.favorite-color": "Favorite color: {color} (light purple)",
+  "intro.chip.gaht": "An MtF currently on GAHT",
+  "intro.chip.mbti": "MBTI: {mbti}",
+  "intro.greeting": "Hi! I'm Kuriyona — though rather than that name, I'd prefer to be called \"未晞 (Weixi)\".",
+  "intro.language.en": "Basic English",
+  "intro.language.ja": "Learning Japanese",
+  "intro.language.zh": "Chinese",
+  "intro.skills-note": "I got into olympiad informatics (C++) around 2021, though I haven't touched much of it since. I started front-end development in early 2023, and have always been fond of Vue, TypeScript, and front-end work as a whole."
+}

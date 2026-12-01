@@ -3,23 +3,31 @@ import dayjs from 'dayjs';
 
 const config = useAppConfig();
 const aboutNav = useAboutNav();
+const { t } = useI18n();
 
 // 常住城市卡片：城市配置由 KV 提供（见 /api/city），预渲染阶段拿不到，切到客户端后再取
 const { data: cities } = useCity();
 
-// 首页介绍：Markdown 源在 app/content/pages/index/<locale>.md，缺该语言版本时回退 zh-Hans。
-// 单页内容构建期直接读入（不走 /api/articles —— 那套只服务文章列表/详情）。
-const homeSources = import.meta.glob('../content/pages/index/*.md', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
+// 首页介绍的结构在 app/data/profile.json，文案在 i18n/locales/intro.<locale>.json；
+// 页面只做声明式拼装，不再维护一份 Markdown 源。
+const aboutChips = computed(() =>
+  config.chips.map((chip) => ({
+    icon: chip.icon,
+    text: t(chip.i18nKey, {
+      date: config.info.birth,
+      mbti: config.info.mbti,
+      color: config.info.favoriteColor,
+    }),
+  })),
+);
 
-const sourceFor = (lang: string) =>
-  Object.entries(homeSources).find(([path]) => path.endsWith(`/${lang}.md`))?.[1];
-
-const { locale } = useI18n();
-const intro = computed(() => sourceFor(locale.value) ?? sourceFor('zh-Hans') ?? '');
+const skillChips = computed(() => [
+  ...config.tech_stack.map((item) => ({ icon: item.icon, text: item.name })),
+  ...config.languages.map((item) => ({
+    icon: 'material-symbols:translate',
+    text: t(item.i18nKey),
+  })),
+]);
 
 // 出生天数随当前日期变化：预渲染时算出来的值会过期，切到客户端后再算
 const birthDate = config.info.birth.replaceAll('-', '/');
@@ -48,7 +56,17 @@ onMounted(() => {
          两格都默认 stretch，左卡与右栏容器取较高的那个高度；右栏里卡片不满时按比例分掉余量 -->
     <div class="grid grid-cols-1 min-lg:grid-cols-[2fr_1fr] gap-4">
       <KCard :title="$t('about.about-me')">
-        <KMarkdownPage :source="intro" />
+        <p class="whitespace-pre-line">
+          {{ $t('intro.greeting') }}
+          <NuxtLinkLocale to="/blog/about-name" class="link">{{
+            $t('about.about-my-name')
+          }}</NuxtLinkLocale>
+        </p>
+        <KChips class="mt-4" variant="outline" :items="aboutChips" />
+        <p class="mt-4 whitespace-pre-line">{{ $t('intro.body') }}</p>
+        <h2 class="mt-4 text-lg font-bold">{{ $t('about.skills') }}</h2>
+        <KChips class="mt-2" :items="skillChips" />
+        <p class="mt-4 whitespace-pre-line">{{ $t('intro.skills-note') }}</p>
         <CardGames class="mt-4" />
       </KCard>
       <div class="flex flex-col min-sm:max-lg:flex-row gap-4 max-sm:max-h-80">
