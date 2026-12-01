@@ -87,7 +87,7 @@ Kuriyona.com/
 │   │   ├── layout/             AppPage · AppBar · AppMenu · AppFooter · AppBackground · SearchModal · MusicPanel · MusicControls · ToastHost
 │   │   ├── blog/               BlogToc
 │   │   ├── home/               CardContact · CardGames
-│   │   ├── sidebar/            SidebarClock · SidebarNav
+│   │   ├── sidebar/            SidebarClock · ClockDial · SidebarNav
 │   │   ├── admin/              AdminHome · AdminR2 · AdminAskBox · AdminCity · AdminCache · AdminMusic（按 `?tab=` 异步加载，KeepAlive）
 │   │   └── timeline/           TimelineList（/timeline 与 /trans 共用）
 │   ├── composables/            自动导入：useSearch · useToast · useNav/useAboutNav · useCity · useMusic · useCodeCopy · useHeadingAnchor · useTimelineLink · useSurfaceLevel · usePageScrollLock · useCloudflareStatus · useAppBar
@@ -153,7 +153,8 @@ Kuriyona.com/
 | `BlogToc`         | `blog/`     | 文章目录（内联卡片 / 右侧边栏 / 窄屏面板共用）           |
 | `CardContact`     | `home/`     | 社交与联系方式合并为小胶囊（默认收起）                   |
 | `CardGames`       | `home/`     | 常玩游戏小图列表（默认收起）                             |
-| `SidebarClock`    | `sidebar/`  | 右侧边栏时钟（SSR 占位符）                               |
+| `ClockDial`       | `sidebar/`  | 时钟表盘：时/分针用文本色，秒针与中心点用主题色           |
+| `SidebarClock`    | `sidebar/`  | 右侧边栏时钟：表盘 + 时间 + 日/周/月/年进度条（SSR 占位符） |
 | `SidebarNav`      | `sidebar/`  | 右侧边栏站点导航（当前页高亮）                           |
 | `TimelineList`    | `timeline/` | 时间线条目列表                                           |
 
