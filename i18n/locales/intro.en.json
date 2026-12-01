@@ -4,6 +4,8 @@
   "intro.chip.city": "Resident city: {city} ({weather})",
   "intro.chip.city-no-weather": "Resident city: {city}",
   "intro.chip.favorite-color": "Favorite color: {color} (light purple)",
+  "intro.chip.favorite-food": "Favorite food: egg tart",
+  "intro.chip.favorite-language": "Favorite programming language: TypeScript",
   "intro.chip.gaht": "An MtF currently on GAHT",
   "intro.chip.life-days": " ({days} days)",
   "intro.chip.mbti": "MBTI: {mbti}",

@@ -58,9 +58,6 @@ const skillChips = computed(() => [
         <KChip variant="outline" icon="material-symbols:psychology">
           {{ $t('intro.chip.mbti', { mbti: config.info.mbti }) }}
         </KChip>
-        <KChip variant="outline" icon="material-symbols:palette">
-          {{ $t('intro.chip.favorite-color', { color: config.info.favoriteColor }) }}
-        </KChip>
         <KChip variant="outline" icon="material-symbols:transgender" to="/trans">
           <span class="trans-text">{{ $t('intro.chip.gaht') }}</span>
         </KChip>
@@ -86,6 +83,15 @@ const skillChips = computed(() => [
             </template>
           </KChip>
         </ClientOnly>
+        <KChip variant="outline" icon="material-symbols:palette">
+          {{ $t('intro.chip.favorite-color', { color: config.info.favoriteColor }) }}
+        </KChip>
+        <KChip variant="outline" icon="material-symbols:fork-spoon">
+          {{ $t('intro.chip.favorite-food') }}
+        </KChip>
+        <KChip variant="outline" icon="material-symbols:code">
+          {{ $t('intro.chip.favorite-language') }}
+        </KChip>
       </div>
       <p class="mt-4 whitespace-pre-line">{{ $t('intro.body') }}</p>
       <h2 class="mt-4 text-lg font-bold">{{ $t('about.skills') }}</h2>
