@@ -11,7 +11,7 @@ const isActive = (to: string) => {
 </script>
 
 <template>
-  <KCard :title="$t('reserve.nav')">
+  <KCard :title="$t('sidebar.nav')">
     <ul class="flex flex-col gap-1">
       <li v-for="item in nav" :key="item.to">
         <NuxtLinkLocale

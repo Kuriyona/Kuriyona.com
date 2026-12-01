@@ -140,8 +140,8 @@ onBeforeUnmount(() => {
 
 <template>
   <AppPage>
-    <!-- 宽屏：目录常驻左侧保留区（窄屏用正文顶部的内联目录卡片） -->
-    <template #reserve-left>
+    <!-- 宽屏：目录常驻右侧边栏（窄屏用正文顶部的内联目录卡片） -->
+    <template #sidebar>
       <KCard v-if="article?.toc?.length" :title="$t('blog.toc')">
         <BlogToc :items="article.toc" :active="activeSlug" />
       </KCard>
@@ -203,7 +203,7 @@ onBeforeUnmount(() => {
         <KBadge v-if="article.aiTranslated">{{ $t('blog.ai-translated') }}</KBadge>
       </div>
       <KDivider />
-      <div v-if="article.toc?.length" class="reserve:hidden">
+      <div v-if="article.toc?.length" class="sidebar:hidden">
         <KCard :title="$t('blog.toc')">
           <BlogToc :items="article.toc" :active="activeSlug" />
         </KCard>

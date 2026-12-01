@@ -28,7 +28,7 @@ const currentLyric = computed(() => lyric.value[lyricIndex.value] ?? null);
 onMounted(() => void loadPlaylist());
 
 // 播放失败（上游没给直链 / 音频加载失败）→ toast 一次；同一 key 连续失败靠 id 区分。
-// consumeError 是单例里的去重：保留区卡片与窄视口面板可能各挂一份 MusicControls，只让先到的那个弹。
+// consumeError 是单例里的去重：悬浮面板与窄视口面板可能各挂一份 MusicControls，只让先到的那个弹。
 watch(error, (value) => {
   if (value && consumeError(value.id)) toast.error(t(value.key));
 });

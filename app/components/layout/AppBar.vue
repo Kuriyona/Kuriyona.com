@@ -46,7 +46,7 @@ const crumbs = computed<Crumb[]>(() =>
 const ancestors = computed(() => crumbs.value.slice(0, -1));
 const currentCrumb = computed(() => crumbs.value.at(-1));
 const hydrated = ref(false);
-// 顶栏目录按钮（窄屏；宽屏的目录在左侧保留区）与展开的面板
+// 顶栏目录按钮（边栏隐藏时；宽屏的目录在右侧边栏）与展开的面板
 const tocOpen = ref(false);
 const tocMenuEl = useTemplateRef<HTMLElement>('tocMenuEl');
 
@@ -82,8 +82,11 @@ onMounted(() => {
 
 <template>
   <div class="k-surface k-glass-bar fixed w-screen top-0 z-100 flex justify-center">
-    <div class="w-(--content-width) max-w-screen px-4 *:px-2 *:font-monos">
-      <div class="relative min-h-12 py-2 px-3 flex justify-between items-center gap-3 rounded-xl">
+    <!-- 与 AppPage 相同的版式：左压缩区 + 内容列 + 虚拟边栏。
+         虚拟边栏只占位不渲染，让顶栏的 800px 内容列与正文列在任意视口下左右对齐。 -->
+    <div class="hidden min-w-0 flex-1 sidebar:block" aria-hidden="true" />
+    <div class="w-(--content-width) max-w-screen *:font-monos">
+      <div class="relative min-h-12 py-2 px-4 flex justify-between items-center gap-3 rounded-xl">
         <!-- 左侧：非首页「面包屑（祖先级） + 大字标题」两行；首页只显示站名 -->
         <div v-if="currentCrumb" class="flex min-w-0 flex-1 flex-col justify-center">
           <nav
@@ -107,9 +110,9 @@ onMounted(() => {
           <span class="hover:underline">Kuriyona's Space</span>
         </NuxtLinkLocale>
         <div id="actions" class="flex items-center gap-2">
-          <!-- 文章页：目录按钮（窄屏才出现，宽屏目录在左侧保留区），与右侧操作组用竖线分隔 -->
+          <!-- 文章页：目录按钮（边栏隐藏时才出现，宽屏目录在右侧边栏里），与右侧操作组用竖线分隔 -->
           <template v-if="hydrated && isArticleRoute && article?.toc?.length">
-            <div ref="tocMenuEl" class="relative reserve:hidden">
+            <div ref="tocMenuEl" class="relative sidebar:hidden">
               <KIconButton
                 icon="material-symbols:toc"
                 :label="$t('blog.toc')"
@@ -127,7 +130,7 @@ onMounted(() => {
                 </KSurface>
               </Transition>
             </div>
-            <KDivider vertical class="reserve:hidden" />
+            <KDivider vertical class="sidebar:hidden" />
           </template>
           <!-- 搜索在 <md 收进 AppMenu（同一个「更多」按钮），见 AppMenu.vue 的 narrow 区块；
                音乐 <md 不提供入口（设计如此），只剩本胶囊这一条路。
@@ -138,7 +141,7 @@ onMounted(() => {
             @click="search.toggle()" />
           <!-- 复合音乐按钮：整体是一个胶囊，右端嵌一个更小的播放/暂停子按钮。
                点胶囊其他区域（含左端乐符）= 打开悬浮音乐面板；点子按钮 = 播放/暂停。
-               ≥768 一直显示（保留区不再放播放器，这里是 <768 以上唯一音乐入口）；<768 直接隐藏（max-md:hidden）。
+               ≥768 一直显示（边栏不放播放器，这里是 <768 以上唯一音乐入口）；<768 直接隐藏（max-md:hidden）。
                h-9（36px，border-box）= 两侧 KButton 的高度（p-2 + text-lg 图标 18px + 边框），
                不写死的话内容高度（size-6 子按钮 24px）撑出来只有 30px，会比左右两个按钮矮一截。
                pr-1.25（5px）= 内高 34 − 子按钮 24 = 上下各 5px，加边框后四周到子按钮都是 6px
@@ -170,6 +173,7 @@ onMounted(() => {
         </div>
       </div>
     </div>
+    <div class="app-bar-sidebar-mirror hidden sidebar:block" aria-hidden="true" />
   </div>
   <AppMenu v-model="menuOpen" />
   <MusicPanel v-model="musicOpen" />
@@ -177,6 +181,13 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* 虚拟边栏：宽度规则必须与 AppPage 的 .sidebar 保持一致（flex 分区 + 同一下限），
+   否则顶栏内容列会和正文列错位。 */
+.app-bar-sidebar-mirror {
+  flex: 1 1 0;
+  min-width: calc(var(--sidebar-width) + 32px);
+}
+
 .toc-panel-enter-active,
 .toc-panel-leave-active {
   transition: opacity 0.25s ease;

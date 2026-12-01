@@ -12,7 +12,7 @@ export interface NavEntry {
   onAbout?: boolean;
 }
 
-/** 顺序即抽屉 / ReserveNav / 关于页的展示顺序 */
+/** 顺序即抽屉 / SidebarNav / 关于页的展示顺序 */
 export const nav: NavEntry[] = [
   {
     to: '/blog',
