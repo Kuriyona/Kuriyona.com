@@ -3,7 +3,6 @@ import type { GenerateResult, SpanOptions } from '@kuriyona/amap-box';
 import ky, { HTTPError } from 'ky';
 import type { Cities } from '~/types/city';
 
-definePageMeta({ layout: 'admin' });
 
 // 出图参数与离线脚本（backend/docs/city-map.md）一致：`--up 1 --down 0 --ratio 1
 // --outside-same-level --no-title --no-context-labels --no-target-label --center target`

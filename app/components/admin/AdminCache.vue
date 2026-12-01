@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useStorage } from '@vueuse/core';
 
-definePageMeta({ layout: 'admin' });
 
 interface Zone {
   id: string;

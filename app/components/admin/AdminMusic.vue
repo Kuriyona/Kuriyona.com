@@ -1,5 +1,4 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'admin' });
 
 type Target = 'playlist' | 'lyric';
 

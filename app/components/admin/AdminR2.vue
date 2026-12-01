@@ -2,7 +2,6 @@
 import dayjs from 'dayjs';
 import ky from 'ky';
 
-definePageMeta({ layout: 'admin' });
 
 const { t } = useI18n();
 

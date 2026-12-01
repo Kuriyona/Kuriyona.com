@@ -37,8 +37,8 @@ const crumbs = computed<Crumb[]>(() =>
     // 文章标题来自异步数据（SSR 拿不到），先用不换行空格占位避免布局跳动；其余页面按路径约定查 i18n
     const label =
       isLast && isArticleRoute.value ? article.value?.title || '\u00A0' : te(key) ? t(key) : '';
-    // 管理端没有 i18n key，文案与侧栏共用 adminNav；仍查不到就整级跳过
-    const text = label || adminNav.find((item) => item.to === path)?.label || '';
+    // 管理端没有 i18n key，文案与侧栏共用 adminNav；管理端只有 /admin 一个路由（tab 在 query 里），取首项标题
+    const text = label || (segs[0] === 'admin' ? adminNav[0]?.label : '') || '';
     return text ? [{ to: path, label: text }] : [];
   }),
 );

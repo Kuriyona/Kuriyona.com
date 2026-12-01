@@ -5,6 +5,13 @@ import { resolve, extname } from 'path';
 
 const gitHash = child_process.execSync('git rev-parse --short HEAD').toString().trim();
 
+const locales = [
+  { code: 'zh-Hans', name: '简体中文', file: 'zh-Hans.json' },
+  { code: 'zh-Hant', name: '繁体中文', file: 'zh-Hant.json' },
+  { code: 'en', name: 'English', file: 'en.json' },
+  { code: 'ja', name: '日本語', file: 'ja.json' },
+];
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   build: {
@@ -22,17 +29,14 @@ export default defineNuxtConfig({
       publicDir: 'dist',
     },
     prerender: {
-      ignore: ['/admin/**'],
+      // Nitro 对字符串形式的 ignore 用 startsWith 前缀匹配（不是 glob），`/admin/**` 永远匹配不到。
+      // 管理端收口为单路由 /admin，只预渲染默认语言；带语言前缀的 admin 不生成（直接访问 404）。
+      ignore: locales.filter((l) => l.code !== 'zh-Hans').map((l) => `/${l.code}/admin`),
     },
   },
   i18n: {
     defaultLocale: 'zh-Hans',
-    locales: [
-      { code: 'zh-Hans', name: '简体中文', file: 'zh-Hans.json' },
-      { code: 'zh-Hant', name: '繁体中文', file: 'zh-Hant.json' },
-      { code: 'en', name: 'English', file: 'en.json' },
-      { code: 'ja', name: '日本語', file: 'ja.json' },
-    ],
+    locales,
     strategy: 'prefix_except_default',
   },
   vite: {
