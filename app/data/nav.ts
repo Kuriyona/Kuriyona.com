@@ -35,7 +35,6 @@ export const nav: NavEntry[] = [
   { to: '/ask-box', titleKey: 'ask-box.title', descKey: 'ask-box.desc' },
   {
     to: '/friends-and-links',
-    shortTitleKey: 'friends-and-links.short-title',
     titleKey: 'friends-and-links.title',
     descKey: 'friends-and-links.desc',
     onAbout: true,
