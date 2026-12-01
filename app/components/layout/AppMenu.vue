@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import dayjs from 'dayjs';
 import { useSearch } from '~/composables/useSearch';
 
 const open = defineModel<boolean>();
@@ -50,10 +49,6 @@ const language = computed({
   },
 });
 const localeOptions = computed(() => locales.value.map((l) => ({ value: l.code, label: l.name })));
-
-const gitHash = GIT_HASH;
-const buildTime = BUILD_TIME;
-const { currentNodeName } = useCloudflareStatus();
 </script>
 
 <template>
@@ -102,32 +97,6 @@ const { currentNodeName } = useCloudflareStatus();
             @click="open = false"
             :text="item.shortTitle || item.title"
             :desc="item.desc || undefined" />
-        </div>
-        <div class="flex flex-col gap-2 mt-auto">
-          <KDivider :label="$t('global.about')" />
-          <div class="flex flex-col gap-1 text-sm text-(--color-text-2) font-monos">
-            <p>
-              {{ $t('global.opensource') }} (MIT) :
-              <a href="https://github.com/Kuriyona/Kuriyona.com" target="_blank" class="link">
-                Kuriyona/Kuriyona.com
-              </a>
-              <a
-                :href="`https://github.com/Kuriyona/Kuriyona.com/commit/${gitHash}`"
-                target="_blank"
-                class="link ml-1">
-                {{ gitHash }}
-              </a>
-            </p>
-            <p>
-              {{ $t('global.build-time') }} : {{ dayjs(buildTime).format('YYYY-MM-DD HH:mm:ss') }}
-            </p>
-            <p v-if="currentNodeName">{{ $t('app.using-cf') }} : {{ currentNodeName }}</p>
-            <p>
-              <a href="https://icp.gov.moe/?keyword=20266280" target="_blank" class="link">
-                萌 ICP 备 20266280 号
-              </a>
-            </p>
-          </div>
         </div>
       </KSurface>
     </div>

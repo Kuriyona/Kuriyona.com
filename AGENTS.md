@@ -84,7 +84,7 @@ Kuriyona.com/
 │   ├── assets/icons/           背景平铺图案 SVG（白色填充，勿给 pattern 内 image 加 CSS filter）
 │   ├── components/             自动导入，按用途分目录（组件名只取文件名）
 │   │   ├── ui/                 通用原语：K* 全部
-│   │   ├── layout/             AppPage · AppBar · AppMenu · AppBackground · SearchModal · MusicPanel · MusicControls · ToastHost
+│   │   ├── layout/             AppPage · AppBar · AppMenu · AppFooter · AppBackground · SearchModal · MusicPanel · MusicControls · ToastHost
 │   │   ├── blog/               BlogToc
 │   │   ├── home/               CardContact · CardGames
 │   │   ├── reserve/            ReserveClock · ReserveNav · ReserveArticles
@@ -149,6 +149,7 @@ Kuriyona.com/
 | `MusicPanel`      | `layout/`   | 音乐悬浮面板（≥768 唯一音乐入口）                        |
 | `MusicControls`   | `layout/`   | 播放器主体，仅由 `MusicPanel` 复用                       |
 | `ToastHost`       | `layout/`   | Toast 宿主                                               |
+| `AppFooter`       | `layout/`   | 页脚（default 布局底部）：开源信息 · 构建时间 · Cloudflare 节点 · ICP |
 | `BlogToc`         | `blog/`     | 文章目录（内联卡片 / 保留区 / 窄屏面板共用）             |
 | `CardContact`     | `home/`     | 社交与联系方式合并为小胶囊（默认收起）                   |
 | `CardGames`       | `home/`     | 常玩游戏小图列表（默认收起）                             |
