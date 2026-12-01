@@ -25,14 +25,19 @@ export const nav: NavEntry[] = [
     to: '/trans',
     titleKey: 'trans.title',
     descKey: 'trans.desc',
-    onAbout: true,
   },
-  { to: '/timeline', titleKey: 'timeline.title', descKey: 'timeline.desc', onAbout: true },
+  { to: '/timeline', titleKey: 'timeline.title', descKey: 'timeline.desc' },
   {
     to: '/devices',
     titleKey: 'devices.title',
     descKey: 'devices.desc',
-    onAbout: true,
   },
   { to: '/ask-box', titleKey: 'ask-box.title', descKey: 'ask-box.desc' },
+  {
+    to: '/friends-and-links',
+    shortTitleKey: 'friends-and-links.short-title',
+    titleKey: 'friends-and-links.title',
+    descKey: 'friends-and-links.desc',
+    onAbout: true,
+  },
 ];

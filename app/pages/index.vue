@@ -103,20 +103,14 @@ const skillChips = computed(() => [
     </KCard>
 
     <!-- 导航卡只是各页面标题/描述的聚合：正文页各自可被搜到，这里重复收录会让
-         任意页面名都命中首页。与保留区导航同理排除出索引。 -->
-    <div class="grid grid-cols-1 min-[900px]:grid-cols-2 gap-4" data-pagefind-ignore="all">
+         任意页面名都命中首页。与保留区导航同理排除出索引。首页只保留文章与友链两块。 -->
+    <div class="flex flex-col gap-4" data-pagefind-ignore="all">
       <KNavCard
         v-for="item in aboutNav"
         :key="item.to"
         :to="item.to"
         :title="item.title"
-        :desc="item.desc"
-        :trans="item.to === '/trans'" />
+        :desc="item.desc" />
     </div>
-    <KNavCard
-      to="/friends-and-links"
-      :title="$t('friends-and-links.title')"
-      :desc="$t('friends-and-links.desc')"
-      data-pagefind-ignore="all" />
   </AppPage>
 </template>
