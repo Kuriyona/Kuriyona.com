@@ -122,7 +122,6 @@ onMounted(() => {
                   v-if="tocOpen"
                   level="3"
                   class="absolute top-full right-0 z-10 mt-2 max-h-[60vh] w-64 overflow-y-auto rounded-xl p-3">
-                  <h2 class="mb-2 text-sm font-bold">{{ $t('blog.toc') }}</h2>
                   <BlogToc
                     :items="article.toc"
                     :active="article.active"

@@ -15,8 +15,8 @@ export interface AppBarArticle {
   title: string;
   /** 目录条目（空数组则不显示顶栏目录按钮） */
   toc: TocItem[];
-  /** 当前阅读位置的标题 slug，目录高亮用 */
-  active: string;
+  /** 视口内（含当前阅读章节）的标题 slug，目录高亮用 */
+  active: string[];
 }
 
 export function useAppBar() {

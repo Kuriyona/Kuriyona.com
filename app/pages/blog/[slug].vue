@@ -77,26 +77,36 @@ useHead({
 const appBar = useAppBar();
 
 // 阅读位置高亮：以 html 的 scroll-padding-top 为阅读线（点击锚点后标题正好停在该线上），
-// 取最后一个顶边越过阅读线的标题
-const activeSlug = ref('');
+// 高亮从当前章节标题开始、直到视口底部的所有标题；当前章节标题滚出视口后仍保持高亮。
+const activeSlugs = ref<string[]>([]);
 let headingEls: HTMLElement[] = [];
 let ticking = false;
 
-function updateActiveHeading() {
+function updateActiveHeadings() {
   ticking = false;
   const line = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-  let current = '';
-  for (const el of headingEls) {
-    if (el.getBoundingClientRect().top > line) break;
-    current = el.id;
+  const bottom = window.innerHeight;
+  // 一次性读取，避免循环里反复触发布局
+  const tops = headingEls.map((el) => el.getBoundingClientRect().top);
+  let start = -1;
+  tops.forEach((top, i) => {
+    if (top <= line) start = i;
+  });
+  const slugs: string[] = [];
+  for (let i = Math.max(start, 0); i < headingEls.length; i++) {
+    if (tops[i] > bottom) break;
+    slugs.push(headingEls[i].id);
   }
-  activeSlug.value = current;
+  const unchanged =
+    slugs.length === activeSlugs.value.length &&
+    slugs.every((slug, i) => slug === activeSlugs.value[i]);
+  if (!unchanged) activeSlugs.value = slugs;
 }
 
 function onScroll() {
   if (ticking) return;
   ticking = true;
-  requestAnimationFrame(updateActiveHeading);
+  requestAnimationFrame(updateActiveHeadings);
 }
 
 function setupHeadingTracking() {
@@ -106,9 +116,9 @@ function setupHeadingTracking() {
     .filter((el): el is HTMLElement => el !== null);
   if (headingEls.length) {
     document.addEventListener('scroll', onScroll, { passive: true });
-    updateActiveHeading();
+    updateActiveHeadings();
   } else {
-    activeSlug.value = '';
+    activeSlugs.value = [];
   }
 }
 
@@ -129,7 +139,7 @@ watch(activeLang, async () => {
 // 顶栏的目录按钮与阅读位置高亮共用这份状态（页面是异步组件，SSR 时顶栏先渲染，故顶栏侧做了水合后填充）
 watchEffect(() => {
   appBar.article.value = article.value
-    ? { title: article.value.title, toc: article.value.toc ?? [], active: activeSlug.value }
+    ? { title: article.value.title, toc: article.value.toc ?? [], active: activeSlugs.value }
     : null;
 });
 
@@ -142,8 +152,8 @@ onBeforeUnmount(() => {
   <AppPage>
     <!-- 宽屏：目录常驻右侧边栏（窄屏用正文顶部的内联目录卡片） -->
     <template #sidebar>
-      <KCard v-if="article?.toc?.length" :title="$t('blog.toc')">
-        <BlogToc :items="article.toc" :active="activeSlug" />
+      <KCard v-if="article?.toc?.length">
+        <BlogToc :items="article.toc" :active="activeSlugs" />
       </KCard>
     </template>
     <h1 class="text-2xl">{{ article?.title || $t('global.not-found') }}</h1>
@@ -205,7 +215,7 @@ onBeforeUnmount(() => {
       <KDivider />
       <div v-if="article.toc?.length" class="sidebar:hidden">
         <KCard :title="$t('blog.toc')">
-          <BlogToc :items="article.toc" :active="activeSlug" />
+          <BlogToc :items="article.toc" :active="activeSlugs" />
         </KCard>
       </div>
       <div class="markdown-body bg-transparent!" :lang="article.lang" data-pagefind-body>
