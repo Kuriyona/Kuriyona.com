@@ -1,8 +1,6 @@
 {
   "about.about-me": "About me",
   "about.about-my-name": "About my name",
-  "about.alive-for": "In this world for",
-  "about.city-resident": "Resident city",
   "about.contact-group.contact": "Contact",
   "about.contact-group.social": "Social",
   "about.contact-qr": "QR code",
@@ -12,7 +10,6 @@
   "about.games.title": "Frequently played games",
   "about.games.zzz": "Zenless Zone Zero",
   "about.my-site-home": "My personal website homepage",
-  "about.since": "Since {date}",
   "about.skills": "Skills",
   "about.welcome-to": "Hello, welcome to",
   "app.using-cf": "The Cloudflare network you are using to visit this site is",

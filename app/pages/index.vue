@@ -5,22 +5,24 @@ const config = useAppConfig();
 const aboutNav = useAboutNav();
 const { t } = useI18n();
 
-// 常住城市卡片：城市配置由 KV 提供（见 /api/city），预渲染阶段拿不到，切到客户端后再取
+// 出生天数按「第几天」计（出生当天为第 1 天）；只在客户端渲染，避免预渲染值过期。
+const dayOfLife = dayjs().diff(dayjs(config.info.birth), 'day') + 1;
+
+// 常住城市：配置由 KV 提供（见 /api/city），预渲染阶段拿不到，只在客户端取。
 const { data: cities } = useCity();
+const city = computed(() => cities.value?.resident);
+const cityWeather = computed(() => {
+  const now = city.value?.weather?.now;
+  return now ? `${now.text} ${now.temp}℃` : '';
+});
+const cityText = computed(() => {
+  if (!city.value) return '';
+  return cityWeather.value
+    ? t('intro.chip.city', { city: city.value.name, weather: cityWeather.value })
+    : t('intro.chip.city-no-weather', { city: city.value.name });
+});
 
-// 首页介绍的结构在 app/data/profile.json，文案在 i18n/locales/intro.<locale>.json；
-// 页面只做声明式拼装，不再维护一份 Markdown 源。
-const aboutChips = computed(() =>
-  config.chips.map((chip) => ({
-    icon: chip.icon,
-    text: t(chip.i18nKey, {
-      date: config.info.birth,
-      mbti: config.info.mbti,
-      color: config.info.favoriteColor,
-    }),
-  })),
-);
-
+// 技能仍由数据层声明；语言名走 intro.* i18n key。
 const skillChips = computed(() => [
   ...config.tech_stack.map((item) => ({ icon: item.icon, text: item.name })),
   ...config.languages.map((item) => ({
@@ -28,13 +30,6 @@ const skillChips = computed(() => [
     text: t(item.i18nKey),
   })),
 ]);
-
-// 出生天数随当前日期变化：预渲染时算出来的值会过期，切到客户端后再算
-const birthDate = config.info.birth.replaceAll('-', '/');
-const daysAlive = ref<number>();
-onMounted(() => {
-  daysAlive.value = dayjs().diff(dayjs(config.info.birth), 'day');
-});
 </script>
 
 <template>
@@ -52,44 +47,59 @@ onMounted(() => {
         class="absolute bottom-6 left-1/2 -translate-x-1/2 animate-bounce text-3xl text-(--color-text-4)" />
     </div>
 
-    <!-- 关于我（左） + 右栏（常驻城市 / 出生天数 / 名字卡片）：窄屏换成两行。
-         两格都默认 stretch，左卡与右栏容器取较高的那个高度；右栏里卡片不满时按比例分掉余量 -->
-    <div class="grid grid-cols-1 min-lg:grid-cols-[2fr_1fr] gap-4">
-      <KCard :title="$t('about.about-me')">
-        <p class="whitespace-pre-line">
-          {{ $t('intro.greeting') }}
-          <NuxtLinkLocale to="/blog/about-name" class="link">{{
-            $t('about.about-my-name')
-          }}</NuxtLinkLocale>
-        </p>
-        <KChips class="mt-4" variant="outline" :items="aboutChips" />
-        <p class="mt-4 whitespace-pre-line">{{ $t('intro.body') }}</p>
-        <h2 class="mt-4 text-lg font-bold">{{ $t('about.skills') }}</h2>
-        <KChips class="mt-2" :items="skillChips" />
-        <p class="mt-4 whitespace-pre-line">{{ $t('intro.skills-note') }}</p>
-        <CardGames class="mt-4" />
-      </KCard>
-      <div class="flex flex-col min-sm:max-lg:flex-row gap-4 max-sm:max-h-80">
-        <CardCityMap
-          v-if="cities?.resident"
-          class="min-h-42 flex-1"
-          :title="$t('about.city-resident')"
-          :city="cities.resident" />
-        <div class="flex flex-col gap-4 flex-1 max-sm:hidden">
-          <KCard class="flex min-h-28 flex-col flex-1">
-            <p class="text-xs text-(--color-text-3)">
-              {{ $t('about.since', { date: birthDate }) }}
-            </p>
-            <p class="mt-auto flex items-baseline justify-end gap-1.5 pt-3">
-              <span class="text-xs text-(--color-text-3)">{{ $t('about.alive-for') }}</span>
-              <span class="font-monos text-2xl leading-none font-bold">{{ daysAlive ?? '—' }}</span>
-              <span class="text-xs text-(--color-text-3)">{{ $t('global.unit.day') }}</span>
-            </p>
-          </KCard>
-          <KNavCard to="/blog/about-name" class="flex-1" :title="$t('about.about-my-name')" />
-        </div>
+    <KCard :title="$t('about.about-me')">
+      <p class="whitespace-pre-line">
+        {{ $t('intro.greeting') }}
+        <NuxtLinkLocale to="/blog/about-name" class="link">{{
+          $t('about.about-my-name')
+        }}</NuxtLinkLocale>
+      </p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <KChip variant="outline" icon="material-symbols:cake">
+          {{ $t('intro.chip.birth', { date: config.info.birth }) }}
+          <ClientOnly>{{ $t('intro.chip.life-days', { days: dayOfLife }) }}</ClientOnly>
+        </KChip>
+        <KChip variant="outline" icon="material-symbols:psychology">
+          {{ $t('intro.chip.mbti', { mbti: config.info.mbti }) }}
+        </KChip>
+        <KChip variant="outline" icon="material-symbols:palette">
+          {{ $t('intro.chip.favorite-color', { color: config.info.favoriteColor }) }}
+        </KChip>
+        <KChip variant="outline" icon="material-symbols:transgender" to="/trans">
+          <span class="trans-text">{{ $t('intro.chip.gaht') }}</span>
+        </KChip>
+        <!-- 城市来自 /api/city：只在客户端渲染，预渲染阶段不产出空 chip。 -->
+        <ClientOnly>
+          <KChip v-if="city" variant="outline" icon="material-symbols:location-on">
+            {{ cityText }}
+            <!-- 悬浮面板：城市地图 SVG + 城市名 / 天气 -->
+            <template #hover>
+              <KCard level="3" class="w-72">
+                <img
+                  :src="city.map"
+                  :alt="city.name"
+                  class="aspect-2/1 w-full rounded-lg object-cover" />
+                <div class="mt-2 flex items-center justify-between gap-2 text-xs">
+                  <span>{{ city.name }}</span>
+                  <span v-if="city.weather?.now" class="flex items-center gap-1">
+                    <KIcon :name="weatherIcon(city.weather.now.icon)" class="text-base" />
+                    <span>{{ cityWeather }}</span>
+                  </span>
+                </div>
+              </KCard>
+            </template>
+          </KChip>
+        </ClientOnly>
       </div>
-    </div>
+      <p class="mt-4 whitespace-pre-line">{{ $t('intro.body') }}</p>
+      <h2 class="mt-4 text-lg font-bold">{{ $t('about.skills') }}</h2>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <KChip v-for="item in skillChips" :key="item.text" :icon="item.icon">
+          {{ item.text }}
+        </KChip>
+      </div>
+      <CardGames class="mt-4" />
+    </KCard>
 
     <!-- 导航卡只是各页面标题/描述的聚合：正文页各自可被搜到，这里重复收录会让
          任意页面名都命中首页。与保留区导航同理排除出索引。 -->

@@ -1,8 +1,6 @@
 {
   "about.about-me": "私について",
   "about.about-my-name": "私の名前について",
-  "about.alive-for": "この世界に来て",
-  "about.city-resident": "居住地",
   "about.contact-group.contact": "連絡先",
   "about.contact-group.social": "ソーシャル",
   "about.contact-qr": "QRコード",
@@ -12,7 +10,6 @@
   "about.games.title": "よくプレイされるゲーム",
   "about.games.zzz": "ゼンレスゾーンゼロ",
   "about.my-site-home": "私の個人的なウェブサイトのホームページ",
-  "about.since": "{date} から",
   "about.skills": "スキル",
   "about.welcome-to": "こんにちは、ようこそ",
   "app.using-cf": "このサイト訪問時の Cloudflare ネットワーク",

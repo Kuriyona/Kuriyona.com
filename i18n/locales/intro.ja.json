@@ -1,8 +1,11 @@
 {
   "intro.body": "中国の大学生です。いろいろな小道具を作ったり、フロントエンド開発やデザイン・設定を作ったりするのが好きです。\n比較的カジュアルなゲームや都市建設・経営系のゲームを遊ぶのが好きで、たぶん半分は鉄道ファンでもあります（？）。",
   "intro.chip.birth": "生まれた日 {date}",
+  "intro.chip.city": "居住地：{city}（{weather}）",
+  "intro.chip.city-no-weather": "居住地：{city}",
   "intro.chip.favorite-color": "好きな色 : {color}（淡い紫）",
   "intro.chip.gaht": "GAHT 中の MtF",
+  "intro.chip.life-days": "（{days} 日）",
   "intro.chip.mbti": "MBTI : {mbti}",
   "intro.greeting": "こんにちは、Kuriyona です。この名前より「未晞（ウェイシー）」と呼ばれるほうが好きです。",
   "intro.language.en": "基本的な英語",

@@ -1,8 +1,6 @@
 {
   "about.about-me": "关于我",
   "about.about-my-name": "关于我的名字",
-  "about.alive-for": "来到这个世界已经",
-  "about.city-resident": "常住城市",
   "about.contact-group.contact": "联系方式",
   "about.contact-group.social": "社交",
   "about.contact-qr": "二维码",
@@ -12,7 +10,6 @@
   "about.games.title": "常玩的游戏",
   "about.games.zzz": "绝区零",
   "about.my-site-home": "我的个人网站主页",
-  "about.since": "自 {date}",
   "about.skills": "技能",
   "about.welcome-to": "你好，欢迎来到",
   "app.using-cf": "你访问此网站使用的 Cloudflare 网络为",

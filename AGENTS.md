@@ -86,7 +86,7 @@ Kuriyona.com/
 │   │   ├── ui/                 通用原语：K* 全部
 │   │   ├── layout/             AppPage · AppBar · AppMenu · AppBackground · SearchModal · MusicPanel · MusicControls · ToastHost
 │   │   ├── blog/               BlogToc
-│   │   ├── home/               CardCityMap · CardContact · CardGames
+│   │   ├── home/               CardContact · CardGames
 │   │   ├── reserve/            ReserveClock · ReserveNav · ReserveArticles
 │   │   ├── admin/              AdminHome · AdminR2 · AdminAskBox · AdminCity · AdminCache · AdminMusic（按 `?tab=` 异步加载，KeepAlive）
 │   │   └── timeline/           TimelineList（/timeline 与 /trans 共用）
@@ -134,7 +134,7 @@ Kuriyona.com/
 | `KIcon`         | 图标（Iconify；`name` 为 `prefix:name` 全名，尺寸用字号类，单色 currentColor）|
 | `KNavCard`      | 导航 / 友链矩形卡片（title/desc/trans）                                       |
 | `KPersonCard`   | 重要的人卡片（relationKey 徽标 + name/desc + links）                          |
-| `KChips`        | chips 行（声明式 `items: { text, icon? }[]`；solid/outline）                  |
+| `KChip`         | chips 单元（solid/outline、左侧图标、`to`/`new` 链接箭头、`#hover` 面板 + 点状下划线） |
 | `KMarkdown`     | Markdown 渲染（markdown-exit + github-markdown-css）                          |
 
 ### 页面与功能组件
@@ -150,7 +150,6 @@ Kuriyona.com/
 | `MusicControls`   | `layout/`   | 播放器主体，仅由 `MusicPanel` 复用                       |
 | `ToastHost`       | `layout/`   | Toast 宿主                                               |
 | `BlogToc`         | `blog/`     | 文章目录（内联卡片 / 保留区 / 窄屏面板共用）             |
-| `CardCityMap`     | `home/`     | 常住城市地图 + 实时天气                                  |
 | `CardContact`     | `home/`     | 社交与联系方式                                           |
 | `CardGames`       | `home/`     | 常玩游戏小图列表（默认收起）                             |
 | `ReserveClock`    | `reserve/`  | 保留区时钟（SSR 占位符）                                 |
@@ -162,7 +161,7 @@ Kuriyona.com/
 
 | 路由                        | 文件                                | 说明                                                                                               |
 | --------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `/`                         | `pages/index.vue`                   | 半屏 Hero + 关于我卡片（template 渲染；结构在 `profile.json`，文案在 `intro.*`，含技能）+ 右栏（城市 / 出生天数 / 名字卡）+ 导航、社交 |
+| `/`                         | `pages/index.vue`                   | 半屏 Hero + 关于我卡片（template 渲染；info chips 直写模板，城市 chip 客户端取 `/api/city` 并悬浮显示地图/天气，含技能）+ 导航、社交 |
 | `/trans`                    | `pages/trans/index.vue`             | 半屏 hero + 关于我 + 跨性别科普问答 + 性别探索计数 + 性别认同历程 + 资源链接                        |
 | `/devices`                  | `pages/devices/index.vue`           | 设备配置（在役在前，`retired` 灰度置后）                                                           |
 | `/blog`                     | `pages/blog/index.vue`              | 文章列表（按语言过滤；语言标签是 button，不切换站点语言，不产生可爬的 `?lang` 链接）               |
@@ -243,7 +242,7 @@ bun scripts/upload-blog-og.ts           # 上传（--dry-run 只打印键）
 
 - **I18n**: `useI18n` / `$t()` 自动导入；客户端共享类型放 `app/types/`（显式 import，不自动导入）。
 - **I18n key 约定**: kebab-case，全局通用归 `global.*`；页面级文案按路由命名空间，标题一律 `<路径各段以 . 连接>.title`，其余同前缀，顶栏面包屑据此取标题；4 个语言文件 key 集合必须一致，改动后 `pnpm fmt` 排序。
-- **首页介绍文案**: 在 `i18n/locales/intro.<locale>.json`，经 `nuxt.config.ts` 里各 locale 的 `files` 与主语言文件合并；chips / 技能结构在 `app/data/profile.json`（`chips`、`tech_stack`、`languages`，语言名用 `i18nKey`），首页只做 template 拼装。
+- **首页介绍文案**: 在 `i18n/locales/intro.<locale>.json`，经 `nuxt.config.ts` 里各 locale 的 `files` 与主语言文件合并；info chips 直接写在 `pages/index.vue` 模板里，技能结构在 `app/data/profile.json`（`tech_stack`、`languages`，语言名用 `i18nKey`）。城市 chip 只在客户端读取 `/api/city` 的 `resident`，悬浮面板展示地图 SVG 与天气。
 - **Dayjs locale sync**: `setDayjsLocale(locale)` 在 locale 变化时调用（app.vue watcher 已做）；另提供 `formatRelativeTime`。别叫 `setLocale`（与 vue-i18n 自动导入同名）。
 - **文章语言与站点语言解耦**: 博客详情用 `?lang=<code>` 选正文版本，不调用 `setLocale`；语言切换用 `<button>`，路径固定当前站点 locale，静态 HTML 里不能出现带 `?lang` 的 `<a>`。详情页只列实际存在的版本，canonical 指向所选版本正式路由；切换后重新初始化代码块复制、标题锚点与目录滚动监听。
 - **博客 AI 标注**: `aiGenerated: true` 表示含 AI 内容；`aiReview` 仅在含 AI 内容时填，取值 `rough` / `basic` / `full`；`aiTranslated: true` 表示 AI 翻译。经 `server/utils.ts` 白名单透传，缺省 false。列表与详情按需显示徽标。
