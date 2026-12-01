@@ -1,9 +1,6 @@
 {
   "about.about-me": "關於我",
   "about.about-my-name": "關於我的名字",
-  "about.contact-group.contact": "聯繫方式",
-  "about.contact-group.social": "社交",
-  "about.contact-qr": "二維碼",
   "about.description": "Kuriyona 的個人網站",
   "about.games.genshin": "原神",
   "about.games.starrail": "崩壞：星穹鐵道",
@@ -11,6 +8,7 @@
   "about.games.zzz": "絕區零",
   "about.my-site-home": "我的個人網站主頁",
   "about.skills": "技能",
+  "about.social-contact": "社交平台&聯繫方向",
   "about.welcome-to": "你好，歡迎來到",
   "app.using-cf": "你訪問此網站使用的 Cloudflare 網絡爲",
   "ask-box.answered-at": "在 {0} 寫下的回答",

@@ -96,7 +96,6 @@ export default defineNuxtConfig({
         'es-toolkit',
         'markdown-exit',
         'vue-turnstile',
-        'qrcode.vue',
         'gsap',
       ],
     },

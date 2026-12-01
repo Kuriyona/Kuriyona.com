@@ -150,7 +150,7 @@ Kuriyona.com/
 | `MusicControls`   | `layout/`   | 播放器主体，仅由 `MusicPanel` 复用                       |
 | `ToastHost`       | `layout/`   | Toast 宿主                                               |
 | `BlogToc`         | `blog/`     | 文章目录（内联卡片 / 保留区 / 窄屏面板共用）             |
-| `CardContact`     | `home/`     | 社交与联系方式                                           |
+| `CardContact`     | `home/`     | 社交与联系方式合并为小胶囊（默认收起）                   |
 | `CardGames`       | `home/`     | 常玩游戏小图列表（默认收起）                             |
 | `ReserveClock`    | `reserve/`  | 保留区时钟（SSR 占位符）                                 |
 | `ReserveNav`      | `reserve/`  | 保留区站点导航（当前页高亮）                             |
@@ -161,7 +161,7 @@ Kuriyona.com/
 
 | 路由                        | 文件                                | 说明                                                                                               |
 | --------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `/`                         | `pages/index.vue`                   | 半屏 Hero + 关于我卡片（template 渲染；info chips 直写模板，城市 chip 客户端取 `/api/city` 并悬浮显示地图/天气，含技能）+ 导航、社交 |
+| `/`                         | `pages/index.vue`                   | 半屏 Hero + 关于我卡片（template 渲染；info chips 直写模板，城市 chip 客户端取 `/api/city` 并悬浮显示地图/天气，含技能、常玩游戏与社交/联系方式）+ 导航 |
 | `/trans`                    | `pages/trans/index.vue`             | 半屏 hero + 关于我 + 跨性别科普问答 + 性别探索计数 + 性别认同历程 + 资源链接                        |
 | `/devices`                  | `pages/devices/index.vue`           | 设备配置（在役在前，`retired` 灰度置后）                                                           |
 | `/blog`                     | `pages/blog/index.vue`              | 文章列表（按语言过滤；语言标签是 button，不切换站点语言，不产生可爬的 `?lang` 链接）               |

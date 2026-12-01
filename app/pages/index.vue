@@ -99,6 +99,7 @@ const skillChips = computed(() => [
         </KChip>
       </div>
       <CardGames class="mt-4" />
+      <CardContact class="mt-4" />
     </KCard>
 
     <!-- 导航卡只是各页面标题/描述的聚合：正文页各自可被搜到，这里重复收录会让
@@ -117,7 +118,5 @@ const skillChips = computed(() => [
       :title="$t('friends-and-links.title')"
       :desc="$t('friends-and-links.desc')"
       data-pagefind-ignore="all" />
-
-    <CardContact />
   </AppPage>
 </template>

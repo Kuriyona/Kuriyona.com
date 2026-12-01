@@ -1,9 +1,6 @@
 {
   "about.about-me": "私について",
   "about.about-my-name": "私の名前について",
-  "about.contact-group.contact": "連絡先",
-  "about.contact-group.social": "ソーシャル",
-  "about.contact-qr": "QRコード",
   "about.description": "Kuriyona の個人サイト",
   "about.games.genshin": "原神",
   "about.games.starrail": "崩壊：スターレイル",
@@ -11,6 +8,7 @@
   "about.games.zzz": "ゼンレスゾーンゼロ",
   "about.my-site-home": "私の個人的なウェブサイトのホームページ",
   "about.skills": "スキル",
+  "about.social-contact": "ソーシャル & 連絡先",
   "about.welcome-to": "こんにちは、ようこそ",
   "app.using-cf": "このサイト訪問時の Cloudflare ネットワーク",
   "ask-box.answered-at": "回答は {0} に書かれました",

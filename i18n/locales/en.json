@@ -1,9 +1,6 @@
 {
   "about.about-me": "About me",
   "about.about-my-name": "About my name",
-  "about.contact-group.contact": "Contact",
-  "about.contact-group.social": "Social",
-  "about.contact-qr": "QR code",
   "about.description": "Kuriyona's personal website",
   "about.games.genshin": "Genshin Impact",
   "about.games.starrail": "Honkai : Star Rail",
@@ -11,6 +8,7 @@
   "about.games.zzz": "Zenless Zone Zero",
   "about.my-site-home": "My personal website homepage",
   "about.skills": "Skills",
+  "about.social-contact": "Social Platforms & Contact",
   "about.welcome-to": "Hello, welcome to",
   "app.using-cf": "The Cloudflare network you are using to visit this site is",
   "ask-box.answered-at": "Answer written at {0}",
