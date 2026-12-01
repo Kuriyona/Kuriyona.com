@@ -1,4 +1,3 @@
 <template>
   <slot />
-  <AppFooter />
 </template>

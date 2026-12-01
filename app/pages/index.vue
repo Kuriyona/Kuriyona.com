@@ -42,9 +42,6 @@ const skillChips = computed(() => [
         <br />
         <span data-pagefind-meta="title">Kuriyona's Space</span>
       </h1>
-      <KIcon
-        name="material-symbols:expand-more"
-        class="absolute bottom-6 left-1/2 -translate-x-1/2 animate-bounce text-3xl text-(--color-text-4)" />
     </div>
 
     <KCard :title="$t('about.about-me')">

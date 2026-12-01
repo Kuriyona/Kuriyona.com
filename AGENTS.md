@@ -149,7 +149,7 @@ Kuriyona.com/
 | `MusicPanel`      | `layout/`   | 音乐悬浮面板（≥768 唯一音乐入口）                        |
 | `MusicControls`   | `layout/`   | 播放器主体，仅由 `MusicPanel` 复用                       |
 | `ToastHost`       | `layout/`   | Toast 宿主                                               |
-| `AppFooter`       | `layout/`   | 页脚（default 布局底部）：开源信息 · 构建时间 · Cloudflare 节点 · ICP |
+| `AppFooter`       | `layout/`   | 页脚（AppPage 正文列底部，admin 布局关闭）：开源信息 · 构建时间 · Cloudflare 节点 · ICP |
 | `BlogToc`         | `blog/`     | 文章目录（内联卡片 / 保留区 / 窄屏面板共用）             |
 | `CardContact`     | `home/`     | 社交与联系方式合并为小胶囊（默认收起）                   |
 | `CardGames`       | `home/`     | 常玩游戏小图列表（默认收起）                             |
@@ -162,8 +162,8 @@ Kuriyona.com/
 
 | 路由                        | 文件                                | 说明                                                                                               |
 | --------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `/`                         | `pages/index.vue`                   | 半屏 Hero + 关于我卡片（template 渲染；info chips 直写模板，城市 chip 客户端取 `/api/city` 并悬浮显示地图/天气，含技能、常玩游戏与社交/联系方式）+ 文章/友链导航卡（全宽） |
-| `/trans`                    | `pages/trans/index.vue`             | 半屏 hero + 关于我 + 跨性别科普问答 + 性别探索计数 + 性别认同历程 + 资源链接                        |
+| `/`                         | `pages/index.vue`                   | Hero + 关于我卡片（template 渲染；info chips 直写模板，城市 chip 客户端取 `/api/city` 并悬浮显示地图/天气，含技能、常玩游戏与社交/联系方式）+ 文章/友链导航卡（全宽） |
+| `/trans`                    | `pages/trans/index.vue`             | Hero + 关于我 + 跨性别科普问答 + 性别探索计数 + 性别认同历程 + 资源链接                              |
 | `/devices`                  | `pages/devices/index.vue`           | 设备配置（在役在前，`retired` 灰度置后）                                                           |
 | `/blog`                     | `pages/blog/index.vue`              | 文章列表（按语言过滤；语言标签是 button，不切换站点语言，不产生可爬的 `?lang` 链接）               |
 | `/blog/:slug`               | `pages/blog/[slug].vue`             | 文章详情（多语言、顶栏标题、目录、阅读进度；`?lang=` 只切正文版本）                                |
@@ -267,7 +267,7 @@ bun scripts/upload-blog-og.ts           # 上传（--dry-run 只打印键）
 
   搜索只在 <768 收进抽屉（`AppMenu.vue` 用 `v-if="narrow"`）；音乐无 <768 入口；「更多」只画 `menu` 图标，语言只走抽屉 KSelect。管理端 `layouts/admin.vue` 在 `lg` 切侧栏 / 顶部 KSelect，独立于三档。
 - **顶栏面包屑**: 非首页两行 —— 面包屑（`NuxtLinkLocale` 链接）+ 大字标题；首页只有站名。正文里不放返回按钮。层级按路径段生成，文案按 `<路径各段>.title` 查 i18n；文章详情末级用文章标题（经 `useAppBar`，SSR 用不换行空格占位）；查不到退回 `adminNav` 标签，仍没有则跳过。`aria-label` 取 `global.breadcrumb`。
-- **半屏 hero**: 首块用 `min-h-(--hero-height)`（当前 50svh）并给 `<AppPage hero>`。保留区 `mt-(--reserve-hero-offset)`（= hero + 1rem），两栏 `:class` 必须一致；hero 与下一块之间只允许一个列间距（hero 别写 `mb-*`、下一块别写 `mt-*`）；偏移加在 sticky 元素 `margin-top` 上，不用滚动监听。`.reserve` 的 `padding-top: 6rem` 保证两栏首卡齐平。
+- **hero 高度**: 首块用 `min-h-(--hero-height)`（当前 30svh）并给 `<AppPage hero>`。保留区 `mt-(--reserve-hero-offset)`（= hero + 1rem），两栏 `:class` 必须一致；hero 与下一块之间只允许一个列间距（hero 别写 `mb-*`、下一块别写 `mt-*`）；偏移加在 sticky 元素 `margin-top` 上，不用滚动监听。`.reserve` 的 `padding-top: 4rem` 保证两栏首卡齐平。
 - **动画（GSAP）**: 唯一使用处 `pages/trans/index.vue`。`gsap` 与 `ScrollTrigger` 静态 import，`registerPlugin` 与 `matchMedia` 放 `onMounted`；`onUnmounted` 必须在 setup 同步阶段注册。补间初值取最终值，SSR 渲染真实数值。
 
 ### 组件

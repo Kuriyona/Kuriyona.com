@@ -278,7 +278,7 @@ onUnmounted(() => {
 
 <template>
   <AppPage hero data-pagefind-body>
-    <!-- Hero：半屏欢迎块（关于我已移出 hero，见下方独立卡片）；后间距统一交给列 gap-4，不要写 mb-* -->
+    <!-- Hero：欢迎块（关于我已移出 hero，见下方独立卡片）；后间距统一交给列 gap-4，不要写 mb-* -->
     <div
       class="min-h-(--hero-height) py-4 flex flex-col items-center justify-center gap-4 text-center px-10">
       <h1 class="text-2xl font-bold font-monos">

@@ -7,7 +7,7 @@ const { currentNodeName } = useCloudflareStatus();
 </script>
 
 <template>
-  <footer class="mx-auto w-(--content-width) max-w-full px-4 pb-10">
+  <footer data-pagefind-ignore="all">
     <div class="flex flex-col gap-2">
       <KDivider :label="$t('global.about')" />
       <div class="flex flex-col gap-1 text-sm text-(--color-text-2) font-monos">

@@ -20,7 +20,7 @@ watch(selected, (value) => {
 </script>
 
 <template>
-  <AppPage>
+  <AppPage :footer="false">
     <div class="flex flex-col gap-4 lg:flex-row lg:gap-6">
       <!-- 窄屏：顶部菜单切换 tab -->
       <KSelect
