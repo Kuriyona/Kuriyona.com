@@ -90,7 +90,7 @@ Kuriyona.com/
 │   │   ├── sidebar/            SidebarClock · ClockDial · SidebarNav
 │   │   ├── admin/              AdminHome · AdminR2 · AdminAskBox · AdminCity · AdminCache · AdminMusic（按 `?tab=` 异步加载，KeepAlive）
 │   │   ├── timeline/           TimelineList（/timeline 与 /trans 共用）
-│   │   └── status/             HealthPanel（/status 健康数据栏目）· HealthChart（心率折线 / 柱状图 + 悬浮提示）
+│   │   └── status/             HealthPanel（/status 健康数据栏目）· HealthChart（心率 / 步数图表 + 悬浮提示）
 │   ├── composables/            自动导入：useSearch · useToast · useNav/useAboutNav · useCity · useMusic · useHealth · useCodeCopy · useHeadingAnchor · useTimelineLink · useSurfaceLevel · usePageScrollLock · useCloudflareStatus · useAppBar
 │   ├── layouts/                default.vue · admin.vue（宽屏左侧 sticky 竖导航 / 窄屏顶部 KSelect，切 `/admin?tab=`）
 │   ├── pages/                  index · trans · devices · blog/{index,[slug]} · timeline · status · friends-and-links · ask-box/{index,ask} · admin/index（单路由，`?tab=`）
@@ -158,8 +158,8 @@ Kuriyona.com/
 | `SidebarClock`    | `sidebar/`  | 右侧边栏时钟：表盘 + 时间 + 日/周/月/年进度条（SSR 占位符） |
 | `SidebarNav`      | `sidebar/`  | 右侧边栏站点导航（当前页高亮）                           |
 | `TimelineList`    | `timeline/` | 时间线条目列表                                           |
-| `HealthPanel`     | `status/`   | 最近 7 天健康数据（按天切片）：周切换、步数、消耗、心率、睡眠 |
-| `HealthChart`     | `status/`   | 心率图表：折线（小时）/ 柱状（天每半小时、周每天），悬浮显示圆点、竖线与 tooltip |
+| `HealthPanel`     | `status/`   | 最近 7 天健康数据：心率、步数（周），睡眠与消耗取最近一天 |
+| `HealthChart`     | `status/`   | 折线 / 柱状图表：心率（小时、天每半小时、周每天）、步数（周每天），悬浮显示圆点、竖线与 tooltip |
 
 ### 页面路由总览
 

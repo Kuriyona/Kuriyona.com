@@ -10,6 +10,8 @@ interface ChartBar {
   label: string;
   /** tooltip 标题，缺省用 label */
   title?: string;
+  /** tooltip 数值文本，缺省用 min–max */
+  value?: string;
   min: number | null;
   max: number | null;
 }
@@ -203,7 +205,7 @@ const active = computed(() => {
       y: yPos(bar.max, current),
       dot: true,
       title,
-      value: bar.min === bar.max ? `${bar.max}` : `${bar.min}–${bar.max}`,
+      value: bar.value ?? (bar.min === bar.max ? `${bar.max}` : `${bar.min}–${bar.max}`),
     };
   }
 

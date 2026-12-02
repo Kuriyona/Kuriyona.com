@@ -81,14 +81,18 @@ const heartRateSamples = computed(() =>
     .sort((a, b) => a.ms - b.ms),
 );
 
+/** 按内容去重的步数区间记录（天柱状图与当天汇总共用） */
+const stepRecords = computed(() =>
+  uniqueBy(
+    snapshots.value.flatMap((snapshot) => snapshot.steps ?? []),
+    (step) => `${step.start_time}|${step.end_time}|${step.count}`,
+  ),
+);
+
 const dayBuckets = computed(() => {
   const buckets = new Map<string, DayBucket>();
   for (const date of weekDates.value) buckets.set(date, emptyBucket(date));
 
-  const steps = uniqueBy(
-    snapshots.value.flatMap((snapshot) => snapshot.steps ?? []),
-    (step) => `${step.start_time}|${step.end_time}|${step.count}`,
-  );
   const sleep = uniqueBy(
     snapshots.value.flatMap((snapshot) => snapshot.sleep ?? []),
     (session) => `${session.session_end_time}|${session.duration_seconds}`,
@@ -98,7 +102,7 @@ const dayBuckets = computed(() => {
     (entry) => `${entry.start_time}|${entry.end_time}|${entry.calories}`,
   );
 
-  for (const step of steps) buckets.get(localDate(step.start_time))?.steps.push(step);
+  for (const step of stepRecords.value) buckets.get(localDate(step.start_time))?.steps.push(step);
   for (const session of sleep)
     buckets.get(localDate(session.session_end_time))?.sleep.push(session);
   for (const sample of heartRateSamples.value)
@@ -153,39 +157,10 @@ const weekDays = computed(() =>
   }),
 );
 
-const selectedDate = ref('');
-
-watch(
-  weekDays,
-  (list) => {
-    if (!list.length) {
-      selectedDate.value = '';
-      return;
-    }
-    if (list.some((day) => day.date === selectedDate.value)) return;
-    const fallback = list.at(-1);
-    if (!fallback) return;
-    selectedDate.value = ([...list].reverse().find((day) => day.hasData) ?? fallback).date;
-  },
-  { immediate: true },
-);
-
-const selectedDay = computed(
-  () => weekDays.value.find((day) => day.date === selectedDate.value) ?? null,
-);
-const bucket = computed(() => selectedDay.value?.bucket ?? emptyBucket(''));
-const hasAnyData = computed(() => weekDays.value.some((day) => day.hasData));
-
-const stepsTotal = computed(() => (bucket.value.steps.length ? stepsOf(bucket.value.steps) : null));
-const weeklySteps = computed(() =>
-  weekDays.value.map((day) => ({
-    date: day.date,
-    steps: day.bucket.steps.length ? stepsOf(day.bucket.steps) : null,
-  })),
-);
-const maxWeeklySteps = computed(() =>
-  Math.max(1, ...weeklySteps.value.map((day) => day.steps ?? 0)),
-);
+/** 没有日期切换：始终取最近一个有数据的日子 */
+const displayDay = computed(() => [...weekDays.value].reverse().find((day) => day.hasData) ?? null);
+const bucket = computed(() => displayDay.value?.bucket ?? emptyBucket(''));
+const hasAnyData = computed(() => displayDay.value !== null);
 
 const activeCalories = computed(() => {
   const entries = withoutOverlap(bucket.value.activeCalories);
@@ -392,8 +367,8 @@ const heartDayBars = computed(() => {
   });
 });
 
-/** 天视图横轴：0/6/12/18/24 小时处各一档 */
-const heartDayTicks = computed(() => {
+/** 心率天视图横轴：0/6/12/18/24 小时处各一档 */
+const dayTicks = computed(() => {
   const { start } = heartDayWindow.value;
   return Array.from({ length: 5 }, (_, index) => {
     const time = start + (index * HEART_HALF_HOUR_MS * HEART_DAY_SEGMENTS) / 4;
@@ -411,24 +386,42 @@ const heartChartBars = computed(() => {
   return [];
 });
 
+const stepWeekBars = computed(() =>
+  weekDates.value.map((date) => {
+    const dayBucket = dayBuckets.value.get(date);
+    const count = dayBucket?.steps.length ? Math.round(stepsOf(dayBucket.steps)) : null;
+    return {
+      key: date,
+      label: weekday(date),
+      min: count === null ? null : 0,
+      max: count,
+      value: count === null ? undefined : formatNumber(count),
+    };
+  }),
+);
+
+const stepStats = computed(() => {
+  let total = 0;
+  let hasData = false;
+  for (const date of weekDates.value) {
+    const dayBucket = dayBuckets.value.get(date);
+    if (!dayBucket?.steps.length) continue;
+    total += stepsOf(dayBucket.steps);
+    hasData = true;
+  }
+  return { hasData, total: Math.round(total) };
+});
+
 const formatNumber = (value: number) => value.toLocaleString(locale.value);
 const formatSpan = (seconds: number) => {
   const minutes = Math.round(seconds / 60);
   const hours = Math.floor(minutes / 60);
   return hours > 0 ? `${hours} h ${minutes % 60} m` : `${minutes} m`;
 };
-const stepBarHeight = (steps: number | null) =>
-  steps === null ? '0%' : `${(steps / maxWeeklySteps.value) * 100}%`;
 const weekday = (date: string) =>
   new Intl.DateTimeFormat(locale.value, { weekday: 'short', timeZone: 'UTC' }).format(
     new Date(`${date}T00:00:00Z`),
   );
-const monthDay = (date: string) =>
-  new Intl.DateTimeFormat(locale.value, {
-    month: 'numeric',
-    day: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T00:00:00Z`));
 </script>
 
 <template>
@@ -481,59 +474,42 @@ const monthDay = (date: string) =>
         :mode="heartRange === 'hour' ? 'line' : 'bar'"
         :points="heartChartPoints"
         :bars="heartChartBars"
-        :x-ticks="heartRange === 'day' ? heartDayTicks : undefined"
+        :x-ticks="heartRange === 'day' ? dayTicks : undefined"
         :unit="$t('status.health.unit.bpm')" />
       <p v-else class="py-6 text-center text-sm text-(--color-text-3)">--</p>
     </KCard>
 
-    <KCard>
-      <div class="grid grid-cols-7 gap-1">
-        <button
-          v-for="day in weekDays"
-          :key="day.date"
-          type="button"
-          class="flex flex-col items-center gap-1 rounded-lg px-1 py-2"
-          :class="
-            day.date === selectedDate
-              ? 'bg-(--color-theme) text-black'
-              : 'k-interactive text-(--color-text-2)'
-          "
-          :aria-pressed="day.date === selectedDate"
-          @click="selectedDate = day.date">
-          <span class="text-xs">{{ weekday(day.date) }}</span>
-          <span class="font-monos text-sm font-bold">{{ monthDay(day.date) }}</span>
-          <span
-            class="size-1.5 rounded-full"
-            :class="
-              day.hasData
-                ? day.date === selectedDate
-                  ? 'bg-black'
-                  : 'bg-(--color-theme)'
-                : 'bg-(--color-line-strong)'
-            " />
-        </button>
+    <KCard v-if="hasAnyData" class="flex flex-col gap-4">
+      <div class="flex flex-col gap-2">
+        <h3 class="flex items-baseline gap-2 text-base font-bold">
+          {{ $t('status.health.steps') }}
+          <span class="text-xs font-normal text-(--color-text-3)">
+            {{ $t('status.health.desc') }}
+          </span>
+        </h3>
+        <p class="flex items-baseline gap-2">
+          <span class="font-monos text-3xl font-bold">
+            {{ stepStats.hasData ? formatNumber(stepStats.total) : '--' }}
+          </span>
+          <span class="text-sm text-(--color-text-3)">{{ $t('status.health.unit.steps') }}</span>
+        </p>
       </div>
+
+      <HealthChart
+        v-if="stepStats.hasData"
+        mode="bar"
+        :bars="stepWeekBars"
+        :unit="$t('status.health.unit.steps')" />
+      <p v-else class="py-6 text-center text-sm text-(--color-text-3)">--</p>
     </KCard>
 
-    <KCard
-      v-if="!selectedDay?.hasData"
-      class="items-center gap-2 py-10 text-center text-(--color-text-3)">
+    <KCard v-if="!hasAnyData" class="items-center gap-2 py-10 text-center text-(--color-text-3)">
       <KIcon name="material-symbols:monitor-heart" class="text-3xl" />
-      <p>{{ hasAnyData ? $t('status.health.empty') : $t('status.health.no-data') }}</p>
+      <p>{{ $t('status.health.no-data') }}</p>
     </KCard>
 
-    <template v-else>
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <KCard class="flex flex-col gap-1">
-          <span class="flex items-center gap-1.5 text-xs text-(--color-text-3)">
-            <KIcon name="material-symbols:directions-walk" class="text-sm" />
-            {{ $t('status.health.steps') }}
-          </span>
-          <span class="font-monos text-xl font-bold">
-            {{ stepsTotal === null ? '--' : formatNumber(stepsTotal) }}
-          </span>
-          <span class="text-xs text-(--color-text-3)">{{ $t('status.health.unit.steps') }}</span>
-        </KCard>
+    <template v-if="hasAnyData">
+      <div class="grid grid-cols-2 gap-3">
         <KCard class="flex flex-col gap-1">
           <span class="flex items-center gap-1.5 text-xs text-(--color-text-3)">
             <KIcon name="material-symbols:bedtime" class="text-sm" />
@@ -554,37 +530,6 @@ const monthDay = (date: string) =>
           <span class="text-xs text-(--color-text-3)">{{ $t('status.health.unit.kcal') }}</span>
         </KCard>
       </div>
-
-      <KCard class="flex flex-col gap-3">
-        <h3 class="text-base font-bold">{{ $t('status.health.weekly-steps') }}</h3>
-        <div class="flex items-end gap-2">
-          <div
-            v-for="day in weeklySteps"
-            :key="day.date"
-            class="flex flex-1 flex-col items-center gap-1">
-            <span
-              class="font-monos text-[11px]"
-              :class="
-                day.date === selectedDate ? 'text-(--color-text-1)' : 'text-(--color-text-3)'
-              ">
-              {{ day.steps === null ? '--' : formatNumber(day.steps) }}
-            </span>
-            <div class="flex h-24 w-full items-end rounded bg-(--color-surface-inset)">
-              <div
-                class="w-full rounded bg-(--color-theme)"
-                :class="day.date === selectedDate ? '' : 'opacity-40'"
-                :style="{ height: stepBarHeight(day.steps) }" />
-            </div>
-            <span
-              class="text-[11px]"
-              :class="
-                day.date === selectedDate ? 'text-(--color-text-1)' : 'text-(--color-text-3)'
-              ">
-              {{ weekday(day.date) }}
-            </span>
-          </div>
-        </div>
-      </KCard>
 
       <KCard class="flex flex-col gap-3">
         <h3 class="text-base font-bold">{{ $t('status.health.sleep-structure') }}</h3>
