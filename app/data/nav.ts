@@ -27,6 +27,7 @@ export const nav: NavEntry[] = [
     descKey: 'trans.desc',
   },
   { to: '/timeline', titleKey: 'timeline.title', descKey: 'timeline.desc' },
+  { to: '/status', titleKey: 'status.title', descKey: 'status.desc' },
   {
     to: '/devices',
     titleKey: 'devices.title',

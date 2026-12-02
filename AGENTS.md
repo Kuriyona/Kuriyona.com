@@ -89,12 +89,13 @@ Kuriyona.com/
 │   │   ├── home/               CardContact · CardGames
 │   │   ├── sidebar/            SidebarClock · ClockDial · SidebarNav
 │   │   ├── admin/              AdminHome · AdminR2 · AdminAskBox · AdminCity · AdminCache · AdminMusic（按 `?tab=` 异步加载，KeepAlive）
-│   │   └── timeline/           TimelineList（/timeline 与 /trans 共用）
-│   ├── composables/            自动导入：useSearch · useToast · useNav/useAboutNav · useCity · useMusic · useCodeCopy · useHeadingAnchor · useTimelineLink · useSurfaceLevel · usePageScrollLock · useCloudflareStatus · useAppBar
+│   │   ├── timeline/           TimelineList（/timeline 与 /trans 共用）
+│   │   └── status/             HealthPanel（/status 健康数据栏目）
+│   ├── composables/            自动导入：useSearch · useToast · useNav/useAboutNav · useCity · useMusic · useHealth · useCodeCopy · useHeadingAnchor · useTimelineLink · useSurfaceLevel · usePageScrollLock · useCloudflareStatus · useAppBar
 │   ├── layouts/                default.vue · admin.vue（宽屏左侧 sticky 竖导航 / 窄屏顶部 KSelect，切 `/admin?tab=`）
-│   ├── pages/                  index · trans · devices · blog/{index,[slug]} · timeline · friends-and-links · ask-box/{index,ask} · admin/index（单路由，`?tab=`）
+│   ├── pages/                  index · trans · devices · blog/{index,[slug]} · timeline · status · friends-and-links · ask-box/{index,ask} · admin/index（单路由，`?tab=`）
 │   ├── stores/main.ts          Pinia：JWT（Turnstile 验证后存）
-│   ├── types/                  客户端共享类型（显式 import）：city.ts · music.ts · cloudflare.ts
+│   ├── types/                  客户端共享类型（显式 import）：city.ts · music.ts · health.ts · cloudflare.ts
 │   ├── utils/                  自动导入：api.ts · time.ts · greet.ts · boundaryCache.ts · adminError.ts · aiReview.ts · pagefind.ts · icons.gen.ts（生成，勿手改）· weatherIcon.ts · highlightMotion.ts · fontLinks.ts
 │   ├── content/blog/<lang>/    博客 Markdown 源（zh-Hans/zh-Hant/en/ja）
 │   └── data/                   profile.json · links.json · nav.ts · timeline.ts · devices.json · adminNav.ts
@@ -102,7 +103,7 @@ Kuriyona.com/
 ├── scripts/                    generate-icons.ts · generate-blog-og.ts · upload-blog-og.ts · download-fonts.ts · generate-zh-hant.ts · sort-i18n.ts · check-contrast.ts · check-blog-dates.ts · tsconfig.json
 ├── backend/                    后端子包（自带 lockfile）：Cloudflare Workers + Hono + D1
 │   ├── index.ts                Worker 入口（导出 Hono app，挂 /api/*）
-│   ├── src/                    env.ts · city-map.ts · amap.ts · db/schema.ts · plugin/auth.ts · router/{ask-box,r2,city,cache,music} · utils.ts
+│   ├── src/                    env.ts · city-map.ts · amap.ts · db/schema.ts · plugin/auth.ts · router/{ask-box,r2,city,health,cache,music} · utils.ts
 │   ├── drizzle/                SQLite 迁移
 │   └── docs/                   development / deployment / city-map / cache-purge
 ├── i18n/locales/               zh-Hans.json（默认）/ zh-Hant.json / en.json / ja.json
@@ -157,6 +158,7 @@ Kuriyona.com/
 | `SidebarClock`    | `sidebar/`  | 右侧边栏时钟：表盘 + 时间 + 日/周/月/年进度条（SSR 占位符） |
 | `SidebarNav`      | `sidebar/`  | 右侧边栏站点导航（当前页高亮）                           |
 | `TimelineList`    | `timeline/` | 时间线条目列表                                           |
+| `HealthPanel`     | `status/`   | 最近 7 天健康数据（按天切片）：周切换、步数、消耗、心率、睡眠 |
 
 ### 页面路由总览
 
@@ -168,11 +170,12 @@ Kuriyona.com/
 | `/blog`                     | `pages/blog/index.vue`              | 文章列表（按语言过滤；语言标签是 button，不切换站点语言，不产生可爬的 `?lang` 链接）               |
 | `/blog/:slug`               | `pages/blog/[slug].vue`             | 文章详情（多语言、顶栏标题、目录、阅读进度；`?lang=` 只切正文版本）                                |
 | `/timeline`                 | `pages/timeline/index.vue`          | 时间线（倒序，可选 link 跳转）                                                                     |
+| `/status`                   | `pages/status/index.vue`            | 个人状态；健康数据栏目（客户端取 `/api/health`，按记录日期切分最近 7 天）                          |
 | `/friends-and-links`        | `pages/friends-and-links/index.vue` | 友链页                                                                                             |
 | `/ask-box` · `/ask-box/ask` | `pages/ask-box/*`                   | 提问箱列表 · 提交提问（Turnstile）                                                                 |
 | `/admin`                    | `pages/admin/index.vue`             | 单路由（`?tab=` 切六个功能，KeepAlive + ClientOnly）；只预渲染默认语言，带语言前缀直接 404         |
 
-内容型页面根 `<AppPage>` 带 `data-pagefind-body`；`/blog`、`/ask-box`、`/admin` 及 404 不入索引。
+内容型页面根 `<AppPage>` 带 `data-pagefind-body`；`/blog`、`/ask-box`、`/status`（客户端取数）、`/admin` 及 404 不入索引。
 
 ### API 概览
 
@@ -180,6 +183,8 @@ Kuriyona.com/
 | --------------------------------------------- | -------- | --------------------------------------------------------------------------------------- |
 | `GET /api/articles`                           | server/  | 文章元信息列表（无 content）                                                            |
 | `GET /api/articles/:slug`                     | server/  | 指定文章（所有语言版本）                                                                |
+| `GET /api/health`                             | backend/ | `{ days: [{ date, data }] }`，最近 7 天（`?days=` 1–31），读 KV `health:<date>`；旧单键 `health` 作回退 |
+| `POST /api/health`                            | backend/ | 需 `X-Auth-Key`：JSON 快照按 `date` / `timestamp` 的 UTC 日期写 KV `health:<date>`        |
 | `GET /api/city`                               | backend/ | `{ resident, current }`（含 name/adcode/map/weather），读 KV `city:maps`，缺失回退杭州  |
 | `GET /api/city/amap?<参数>`                   | backend/ | 高德代理（需 `X-Auth-Key`）：注入 `AMAP_KEY`，KV 缓存 30 天；`?nocache=1` 只绕过读取    |
 | `GET /api/city/map/upload-url?adcode=`        | backend/ | R2 预签名 PUT 地址，键 `img/site/map/<adcode>.svg`                                      |
@@ -202,7 +207,7 @@ Kuriyona.com/
 - **索引范围**：
   - 整列：`/`、`/trans`、`/devices`、`/friends-and-links`、`/timeline`（根 `<AppPage data-pagefind-body>`）。
   - 只正文：`/blog/:slug`（仅 `div.markdown-body` 带 body；标题走 `<h1>` metadata）。
-  - 不索引：`/blog`、`/ask-box`（`server: false`）、`/admin`、404/200。
+  - 不索引：`/blog`、`/ask-box`、`/status`（均 `server: false`）、`/admin`、404/200。
   - `AppPage` 的右侧 `aside.sidebar` 固定 `data-pagefind-ignore="all"`。
 - **新页面接索引**：内容页在根 `<AppPage>` 加 `data-pagefind-body`；重复/装饰内容包 `data-pagefind-ignore="all"`（别用 `="index"`）；需搜的正文别放进 `sidebar` 插槽；客户端取数页无法索引；自定义标题加 `data-pagefind-meta="title"`。
 - **构建**：`pnpm index` 先 `rm -rf .cache/pagefind`，Pagefind 不清理输出目录，重跑会累积旧 fragment。切语言时等 `<html lang>` 更新后再 `pagefindReinit()`。

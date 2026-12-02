@@ -14,6 +14,7 @@ import {
 } from './src/router/ask-box';
 import { listZones, purgeCache } from './src/router/cache';
 import { amapProxy, cityMapUploadUrl, getCity, putCity } from './src/router/city';
+import { getHealth, putHealth } from './src/router/health';
 import { getMusicLyric, getMusicPlaylist, purgeMusicCache } from './src/router/music';
 import { listR2, signedUrl } from './src/router/r2';
 import { verifyTurnstile } from './src/utils';
@@ -52,6 +53,8 @@ const api = new Hono<{ Bindings: Env }>()
   .delete('/ask-box/admin/:id', requireAuthKey, deleteAsk)
   .put('/ask-box/admin/:id/public/:isPublic', requireAuthKey, setAskPublic)
   .put('/ask-box/admin/:id/answer', requireAuthKey, answerAsk)
+  .get('/health', getHealth)
+  .post('/health', requireAuthKey, putHealth)
   .get('/city', getCity)
   .get('/city/amap', requireAuthKey, amapProxy)
   .get('/city/map/upload-url', requireAuthKey, cityMapUploadUrl)
