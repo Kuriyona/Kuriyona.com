@@ -291,7 +291,7 @@ const tooltipTransform = computed(() => {
           <KSurface
             v-if="active.value"
             :level="3"
-            class="pointer-events-none absolute z-10 rounded-lg px-2 py-1"
+            class="pointer-events-none absolute z-10 whitespace-nowrap rounded-lg px-2 py-1"
             :style="{
               left: `${active.x}%`,
               top: `${active.y}%`,
@@ -319,18 +319,25 @@ const tooltipTransform = computed(() => {
       </div>
     </div>
 
-    <div class="relative mt-1 h-4 pr-9">
-      <span
-        v-for="label in xLabels"
-        :key="label.key"
-        class="absolute font-monos text-[10px] leading-none text-(--color-text-3)"
-        :style="{
-          left: `${label.pos}%`,
-          transform:
-            label.pos === 0 ? 'none' : label.pos === 100 ? 'translateX(-100%)' : 'translateX(-50%)',
-        }">
-        {{ label.label }}
-      </span>
+    <div class="mt-1 flex gap-2">
+      <div class="relative h-4 min-w-0 flex-1">
+        <span
+          v-for="label in xLabels"
+          :key="label.key"
+          class="absolute font-monos text-[10px] leading-none text-(--color-text-3)"
+          :style="{
+            left: `${label.pos}%`,
+            transform:
+              label.pos === 0
+                ? 'none'
+                : label.pos === 100
+                  ? 'translateX(-100%)'
+                  : 'translateX(-50%)',
+          }">
+          {{ label.label }}
+        </span>
+      </div>
+      <div class="w-7 shrink-0" />
     </div>
   </div>
 </template>

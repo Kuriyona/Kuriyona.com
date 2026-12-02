@@ -5,7 +5,8 @@ const CONTAINMENT_RATIO = 0.95;
 
 /**
  * 多路来源会把同一段睡眠各报一次（逐分钟细粒度 + 合并后的粗粒度，起止只差几分钟）。
- * 一方区间被另一方覆盖 ≥95% 时视为同一条记录，保留阶段数最多（最细）的一条；
+ * 一方区间被另一方覆盖 ≥95% 时视为同一条记录，保留阶段数最少（阶段合并后）的一条：
+ * 逐分钟记录会把每个阶段拆成一分钟一段，tooltip 只能显示 1 分钟区间；
  * 互不包含的独立睡眠（含小睡）原样保留。
  */
 export const dedupeSleepSessions = (sessions: HealthSleep[]): HealthSleep[] => {
@@ -16,8 +17,8 @@ export const dedupeSleepSessions = (sessions: HealthSleep[]): HealthSleep[] => {
       if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return [];
       return [{ session, start, end, duration: end - start }];
     })
-    // 细粒度记录的阶段更多，优先保留
-    .sort((a, b) => b.session.stages.length - a.session.stages.length);
+    // 阶段合并后的记录更粗，优先保留；没有阶段明细的记录排最后，避免挤掉有明细的
+    .sort((a, b) => (a.session.stages.length || Infinity) - (b.session.stages.length || Infinity));
 
   const kept: typeof ranges = [];
   for (const entry of ranges) {
