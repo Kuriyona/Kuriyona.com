@@ -167,6 +167,10 @@ const activeCalories = computed(() => {
   return entries.length ? entries.reduce((sum, entry) => sum + entry.calories, 0) : null;
 });
 
+const daySteps = computed(() =>
+  bucket.value.steps.length ? Math.round(stepsOf(bucket.value.steps)) : null,
+);
+
 const sleepSessions = computed(() =>
   [...bucket.value.sleep].sort(
     (a, b) => Date.parse(a.session_end_time) - Date.parse(b.session_end_time),
@@ -426,6 +430,36 @@ const weekday = (date: string) =>
 
 <template>
   <div class="flex flex-col gap-4">
+    <div v-if="hasAnyData" class="flex gap-3 max-sm:flex-col">
+      <KCard class="flex-1">
+        <HealthRings :steps="daySteps" :calories="activeCalories" :sleep="sleepTotal" />
+      </KCard>
+
+      <KCard class="flex flex-1 flex-col gap-4">
+        <div class="flex flex-col gap-2">
+          <h3 class="flex items-baseline gap-2 text-base font-bold">
+            {{ $t('status.health.steps') }}
+            <span class="text-xs font-normal text-(--color-text-3)">
+              {{ $t('status.health.desc') }}
+            </span>
+          </h3>
+          <p class="flex items-baseline gap-2">
+            <span class="font-monos text-3xl font-bold">
+              {{ stepStats.hasData ? formatNumber(stepStats.total) : '--' }}
+            </span>
+            <span class="text-sm text-(--color-text-3)">{{ $t('status.health.unit.steps') }}</span>
+          </p>
+        </div>
+
+        <HealthChart
+          v-if="stepStats.hasData"
+          mode="bar"
+          :bars="stepWeekBars"
+          :unit="$t('status.health.unit.steps')" />
+        <p v-else class="py-6 text-center text-sm text-(--color-text-3)">--</p>
+      </KCard>
+    </div>
+
     <KCard v-if="hasAnyData" class="flex flex-col gap-4">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="flex flex-col gap-2">
@@ -479,58 +513,12 @@ const weekday = (date: string) =>
       <p v-else class="py-6 text-center text-sm text-(--color-text-3)">--</p>
     </KCard>
 
-    <KCard v-if="hasAnyData" class="flex flex-col gap-4">
-      <div class="flex flex-col gap-2">
-        <h3 class="flex items-baseline gap-2 text-base font-bold">
-          {{ $t('status.health.steps') }}
-          <span class="text-xs font-normal text-(--color-text-3)">
-            {{ $t('status.health.desc') }}
-          </span>
-        </h3>
-        <p class="flex items-baseline gap-2">
-          <span class="font-monos text-3xl font-bold">
-            {{ stepStats.hasData ? formatNumber(stepStats.total) : '--' }}
-          </span>
-          <span class="text-sm text-(--color-text-3)">{{ $t('status.health.unit.steps') }}</span>
-        </p>
-      </div>
-
-      <HealthChart
-        v-if="stepStats.hasData"
-        mode="bar"
-        :bars="stepWeekBars"
-        :unit="$t('status.health.unit.steps')" />
-      <p v-else class="py-6 text-center text-sm text-(--color-text-3)">--</p>
-    </KCard>
-
     <KCard v-if="!hasAnyData" class="items-center gap-2 py-10 text-center text-(--color-text-3)">
       <KIcon name="material-symbols:monitor-heart" class="text-3xl" />
       <p>{{ $t('status.health.no-data') }}</p>
     </KCard>
 
     <template v-if="hasAnyData">
-      <div class="grid grid-cols-2 gap-3">
-        <KCard class="flex flex-col gap-1">
-          <span class="flex items-center gap-1.5 text-xs text-(--color-text-3)">
-            <KIcon name="material-symbols:bedtime" class="text-sm" />
-            {{ $t('status.health.sleep') }}
-          </span>
-          <span class="font-monos text-xl font-bold">
-            {{ sleepTotal === null ? '--' : formatSpan(sleepTotal) }}
-          </span>
-        </KCard>
-        <KCard class="flex flex-col gap-1">
-          <span class="flex items-center gap-1.5 text-xs text-(--color-text-3)">
-            <KIcon name="material-symbols:local-fire-department" class="text-sm" />
-            {{ $t('status.health.calories') }}
-          </span>
-          <span class="font-monos text-xl font-bold">
-            {{ activeCalories === null ? '--' : formatNumber(Math.round(activeCalories)) }}
-          </span>
-          <span class="text-xs text-(--color-text-3)">{{ $t('status.health.unit.kcal') }}</span>
-        </KCard>
-      </div>
-
       <KCard class="flex flex-col gap-3">
         <h3 class="text-base font-bold">{{ $t('status.health.sleep-structure') }}</h3>
         <template v-if="sleepTotal">
