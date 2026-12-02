@@ -14,7 +14,7 @@ import { presignR2Put } from '../utils';
 
 type H = Handler<{ Bindings: Env }>;
 
-// ── 天气（跟着常住城市走）──
+// ── 天气（按城市中心点查）──
 const weatherHost = 'https://nb2mt9vk5n.re.qweatherapi.com';
 
 // 上游缓存的新鲜期（秒）；KV 实际 TTL 取 2 倍，上游失败时回退旧值
@@ -49,7 +49,7 @@ const writeWeatherCache = async (env: Env, adcode: string, data: unknown) => {
   );
 };
 
-/** 按**常住城市**的中心点查实时天气；缓存按 adcode 分键，换城市立即生效 */
+/** 按城市中心点查实时天气；缓存按 adcode 分键，同一城市复用 */
 const updateWeather = async (env: Env, city: CityRef): Promise<unknown> => {
   const cached = await readWeatherCache(env, city.adcode);
   if (cached?.fresh) return cached.data;
@@ -70,12 +70,20 @@ const updateWeather = async (env: Env, city: CityRef): Promise<unknown> => {
 };
 
 // ── 城市（公开读 / 管理端写）──
-// 天气是**常住城市**的实时数据，嵌在 resident 上；current 只有配置（`PUT` 的响应不带天气）。
+// 实时天气按各自中心点查，嵌在 resident / current 上；两地相同（常态）就只查一次。
+// `PUT` 的响应仍只有配置，不带天气。
 export const getCity: H = async (c) => {
   c.header('cache-control', 'public, max-age=1800');
   const cities = await readCityMaps(c.env);
-  const weather = await updateWeather(c.env, cities.resident);
-  return c.json({ resident: { ...cities.resident, weather }, current: cities.current });
+  const residentWeather = await updateWeather(c.env, cities.resident);
+  const currentWeather =
+    cities.current.adcode === cities.resident.adcode
+      ? residentWeather
+      : await updateWeather(c.env, cities.current);
+  return c.json({
+    resident: { ...cities.resident, weather: residentWeather },
+    current: { ...cities.current, weather: currentWeather },
+  });
 };
 
 export const putCity: H = async (c) => {

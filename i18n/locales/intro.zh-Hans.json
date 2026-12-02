@@ -1,8 +1,11 @@
 {
   "intro.body": "我是一位大学生，喜欢开发各种各样的小玩意，做前端开发和做一些设计和设定。\n喜欢玩一些比较休闲的游戏以及一些城建经营类的游戏，以及或许也是半个轨交迷（？）。",
   "intro.chip.birth": "出生的日子 {date}",
-  "intro.chip.city": "所在的城市：{city}（{weather}）",
-  "intro.chip.city-no-weather": "所在的城市：{city}",
+  "intro.chip.city": "常驻城市：{city}（{weather}）",
+  "intro.chip.city-no-weather": "常驻城市：{city}",
+  "intro.chip.city-same": "常驻城市/当前所在城市：{city}（{weather}）",
+  "intro.chip.city-same-no-weather": "常驻城市/当前所在城市：{city}",
+  "intro.chip.current-city": "当前所在城市：{city}",
   "intro.chip.favorite-color": "喜欢的颜色 : {color} (淡紫色)",
   "intro.chip.favorite-food": "喜欢的食物：蛋挞",
   "intro.chip.favorite-language": "喜欢的编程语言：TypeScript",

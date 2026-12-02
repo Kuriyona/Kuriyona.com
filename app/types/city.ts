@@ -1,11 +1,11 @@
 export interface Cities {
-  /** 常住城市：地图 + 实时天气（天气按它的 adcode 查） */
+  /** 常住城市：首页城市卡片使用 */
   resident: City;
-  /** 当前所在城市：只有地图 */
+  /** 当前所在城市：/status 所在地卡片使用 */
   current: City;
 }
 
-/** 首页城市卡片的数据形状：`map` 是 R2 公开地址（见 backend/docs/city-map.md） */
+/** 城市卡片数据形状：`map` 是 R2 公开地址（见 backend/docs/city-map.md），`weather` 由后端按 adcode 查询 */
 export interface City {
   name: string;
   adcode: string;

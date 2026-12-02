@@ -2,16 +2,16 @@
 
 ## 现状（结论先行）
 
-- 首页「关于我」右侧的**常住城市**卡片（`app/pages/index.vue`，窄屏与「关于我」各占一行），以及 `/status` 曾有的**当前所在城市**配置（数据仍保留、暂无展示位），默认都是杭州（`330100`）。
-- 数据来自 `GET /api/city`：`resident`（含实时 `weather`）与 `current`，读 KV 键 `city:maps`（`backend/src/city-map.ts` 的 `readCityMaps`），缺失或坏值时回退默认杭州；KV 只存 `{ name, adcode }`，`map` 由 adcode 推导。
+- 首页「关于我」右侧的**常住城市**卡片（`app/pages/index.vue`，窄屏与「关于我」各占一行）与 `/status` 顶部的**当前所在地**卡片（`app/components/status/LocationPanel.vue`），默认都是杭州（`330100`）。
+- 数据来自 `GET /api/city`：`resident` 与 `current` 都含实时 `weather`，读 KV 键 `city:maps`（`backend/src/city-map.ts` 的 `readCityMaps`），缺失或坏值时回退默认杭州；KV 只存 `{ name, adcode }`，`map` 由 adcode 推导。
 - **出图跑在管理端浏览器里**：`/admin/city`（`app/pages/admin/city.vue`）动态 `import('@kuriyona/amap-box')`，浏览器拉边界 + 渲染 SVG，然后直传 R2、写 KV 城市配置。Worker 侧只做三件薄事（`backend/src/router/city.ts`），CPU ≈ 0：**不**在请求路径上出图，也**不**搬运 SVG 字节。
 - 前端：`app/components/home/CardCityMap.vue`（`ClientOnly` + `<img>` + `object-cover`）。容器比例 ≥600px 是 `2:1`、窄屏 `1:1`；出图画幅是 1:1 且目标居中，所以裁到 **2:1 ~ 1:2** 之间目标都不会跑出画面。图拿不到就是 404，前端不做任何探测。
 
-## 天气跟着常住城市
+## 天气跟着城市
 
-`GET /api/city` 的 `resident.weather` 不写死 LocationID，而是按**常住城市**的坐标查：
+`GET /api/city` 的 `resident.weather` / `current.weather` 不写死 LocationID，而是按各自城市的坐标查（两地 adcode 相同——常态——只查一次）：
 
-1. 读 KV `city:maps` 取 `resident.adcode`；
+1. 读 KV `city:maps` 取对应的 `adcode`；
 2. 用 adcode 查高德 `config/district` 的 `center`（`backend/src/amap.ts` 的 `cityCenter`），KV 缓存 30 天，键 `amap:center:<adcode>`，值是 `经度,纬度`（两位小数）；
 3. 交给 QWeather `/v7/weather/now?location=<经度>,<纬度>`（它的 `location` 同时支持 LocationID 与 `lon,lat`），缓存 `cache:weather:<adcode>`，新鲜期 30 分钟。
 
@@ -19,14 +19,14 @@
 
 ## 线上链路
 
-| 步骤     | 位置                                                                               | 说明                                                                                                                                                                 |
-| -------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 出图   | 浏览器 `/admin/city`                                                               | 版式参数与离线脚本一致、另加主题色高亮（见下）；高德 key 由 Worker 注入，前端拿不到                                                                                  |
-| 2 取边界 | `GET /api/city/amap`（`requireAuthKey`）                                           | 转发高德并注入 `AMAP_KEY`；KV 缓存 30 天，键 `amap:<排序后的查询串>`，只缓存 `status==="1"` 的响应；`?nocache=1` 只绕过读、不绕过写                                  |
-| 3 渲染   | 浏览器                                                                             | `JSON.parse` + 道格拉斯-普克抽稀 + SVG 拼接，CPU 全在管理员机器上                                                                                                    |
-| 4 上传   | `GET /api/city/map/upload-url?adcode=` → 浏览器 `PUT` 到 R2                        | `presignR2Put(key, 'image/svg+xml')`；**签名包含 Content-Type**，PUT 必须原样带同一个值                                                                              |
-| 5 写配置 | `PUT /api/city`（`requireAuthKey`），体 `{ resident: { name, adcode }, current? }` | 省略 `current` 时跟随 `resident`；写 KV `city:maps`（只存 `{ name, adcode }`，`map` 由 Worker 按 adcode 拼）                                                         |
-| 6 读取   | `GET /api/city`（公开）                                                            | `resident` 读 KV `city:maps` 并按 adcode 查出实时天气，`current` 只有配置；缺失时回退默认杭州；响应带 `cache-control: max-age=1800`，改城市后 CDN 最长 30 分钟才跟上 |
+| 步骤     | 位置                                                                               | 说明                                                                                                                                                                           |
+| -------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 出图   | 浏览器 `/admin/city`                                                               | 版式参数与离线脚本一致、另加主题色高亮（见下）；高德 key 由 Worker 注入，前端拿不到                                                                                            |
+| 2 取边界 | `GET /api/city/amap`（`requireAuthKey`）                                           | 转发高德并注入 `AMAP_KEY`；KV 缓存 30 天，键 `amap:<排序后的查询串>`，只缓存 `status==="1"` 的响应；`?nocache=1` 只绕过读、不绕过写                                            |
+| 3 渲染   | 浏览器                                                                             | `JSON.parse` + 道格拉斯-普克抽稀 + SVG 拼接，CPU 全在管理员机器上                                                                                                              |
+| 4 上传   | `GET /api/city/map/upload-url?adcode=` → 浏览器 `PUT` 到 R2                        | `presignR2Put(key, 'image/svg+xml')`；**签名包含 Content-Type**，PUT 必须原样带同一个值                                                                                        |
+| 5 写配置 | `PUT /api/city`（`requireAuthKey`），体 `{ resident: { name, adcode }, current? }` | 省略 `current` 时跟随 `resident`；写 KV `city:maps`（只存 `{ name, adcode }`，`map` 由 Worker 按 adcode 拼）                                                                   |
+| 6 读取   | `GET /api/city`（公开）                                                            | `resident` / `current` 读 KV `city:maps` 并按各自 adcode 查出实时天气（相同则复用）；缺失时回退默认杭州；响应带 `cache-control: max-age=1800`，改城市后 CDN 最长 30 分钟才跟上 |
 
 浏览器侧缓存：边界按 adcode 存 IndexedDB（`app/utils/boundaryCache.ts`）。一组实测 41 个键 / 约 6 MB —— localStorage 的 5 MB 配额装不下，也不适合同步 IO，所以用它。页面上的「忽略缓存重新取数」会清掉这层并让代理绕过 KV。
 

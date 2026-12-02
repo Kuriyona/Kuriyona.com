@@ -11,16 +11,23 @@ const dayOfLife = dayjs().diff(dayjs(config.info.birth), 'day') + 1;
 // 常住城市：配置由 KV 提供（见 /api/city），预渲染阶段拿不到，只在客户端取。
 const { data: cities } = useCity();
 const city = computed(() => cities.value?.resident);
+const currentCity = computed(() => cities.value?.current);
+/** 两地 adcode 相同即视为同一座城市：只显示一个合并 chip */
+const sameCity = computed(() => !!city.value && city.value.adcode === currentCity.value?.adcode);
 const cityWeather = computed(() => {
   const now = city.value?.weather?.now;
   return now ? `${now.text} ${now.temp}℃` : '';
 });
 const cityText = computed(() => {
   if (!city.value) return '';
+  const prefix = sameCity.value ? 'intro.chip.city-same' : 'intro.chip.city';
   return cityWeather.value
-    ? t('intro.chip.city', { city: city.value.name, weather: cityWeather.value })
-    : t('intro.chip.city-no-weather', { city: city.value.name });
+    ? t(prefix, { city: city.value.name, weather: cityWeather.value })
+    : t(`${prefix}-no-weather`, { city: city.value.name });
 });
+const currentCityText = computed(() =>
+  currentCity.value ? t('intro.chip.current-city', { city: currentCity.value.name }) : '',
+);
 
 // 技能仍由数据层声明；语言名走 intro.* i18n key。
 const skillChips = computed(() => [
@@ -81,6 +88,10 @@ const skillChips = computed(() => [
                 </div>
               </KCard>
             </template>
+          </KChip>
+          <!-- 当前所在城市：与常住城市相同就只留上面那个合并 chip。 -->
+          <KChip v-if="currentCity && !sameCity" variant="outline" icon="material-symbols:near-me">
+            {{ currentCityText }}
           </KChip>
         </ClientOnly>
         <KChip variant="outline" icon="material-symbols:palette">

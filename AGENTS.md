@@ -90,7 +90,7 @@ Kuriyona.com/
 │   │   ├── sidebar/            SidebarClock · ClockDial · SidebarNav
 │   │   ├── admin/              AdminHome · AdminR2 · AdminAskBox · AdminCity · AdminCache · AdminMusic（按 `?tab=` 异步加载，KeepAlive）
 │   │   ├── timeline/           TimelineList（/timeline 与 /trans 共用）
-│   │   └── status/             HealthPanel（/status 健康数据栏目）· HealthRings（三环进度面板）· SleepChart（睡眠日 / 周图表）· HealthChart（心率 / 步数图表 + 悬浮提示）
+│   │   └── status/             HealthPanel（/status 健康数据栏目）· LocationPanel（当前所在地与实时天气）· HealthRings（三环进度面板）· SleepChart（睡眠日 / 周图表）· HealthChart（心率 / 步数图表 + 悬浮提示）
 │   ├── composables/            自动导入：useSearch · useToast · useNav/useAboutNav · useCity · useMusic · useHealth · useCodeCopy · useHeadingAnchor · useTimelineLink · useSurfaceLevel · usePageScrollLock · useCloudflareStatus · useAppBar
 │   ├── layouts/                default.vue · admin.vue（宽屏左侧 sticky 竖导航 / 窄屏顶部 KSelect，切 `/admin?tab=`）
 │   ├── pages/                  index · trans · devices · blog/{index,[slug]} · timeline · status · friends-and-links · ask-box/{index,ask} · admin/index（单路由，`?tab=`）
@@ -158,6 +158,7 @@ Kuriyona.com/
 | `SidebarClock`    | `sidebar/`  | 右侧边栏时钟：表盘 + 时间 + 日/周/月/年进度条（SSR 占位符） |
 | `SidebarNav`      | `sidebar/`  | 右侧边栏站点导航（当前页高亮）                           |
 | `TimelineList`    | `timeline/` | 时间线条目列表                                           |
+| `LocationPanel` | `status/`   | 当前所在地（`/api/city` 的 `current`）：城市地图 + 实时天气详情 |
 | `HealthPanel`     | `status/`   | 最近 7 天健康数据：第一行三环 + 步数，第二行心率，下方睡眠（日 / 周） |
 | `HealthRings`     | `status/`   | 三环进度面板（内睡眠 / 中活动 / 外步数）：主题色填充，悬浮显示 tooltip |
 | `SleepChart`      | `status/`   | 睡眠图表：日视图为阶段时间轴（底部时间刻度），周视图为每日堆叠柱（右侧时间轴），悬浮显示 tooltip |
@@ -173,7 +174,7 @@ Kuriyona.com/
 | `/blog`                     | `pages/blog/index.vue`              | 文章列表（按语言过滤；语言标签是 button，不切换站点语言，不产生可爬的 `?lang` 链接）               |
 | `/blog/:slug`               | `pages/blog/[slug].vue`             | 文章详情（多语言、顶栏标题、目录、阅读进度；`?lang=` 只切正文版本）                                |
 | `/timeline`                 | `pages/timeline/index.vue`          | 时间线（倒序，可选 link 跳转）                                                                     |
-| `/status`                   | `pages/status/index.vue`            | 个人状态；健康数据栏目（客户端取 `/api/health`，按记录日期切分最近 7 天）                          |
+| `/status`                   | `pages/status/index.vue`            | 个人状态；当前所在地与实时天气（客户端取 `/api/city`）、健康数据栏目（客户端取 `/api/health`，按记录日期切分最近 7 天） |
 | `/friends-and-links`        | `pages/friends-and-links/index.vue` | 友链页                                                                                             |
 | `/ask-box` · `/ask-box/ask` | `pages/ask-box/*`                   | 提问箱列表 · 提交提问（Turnstile）                                                                 |
 | `/admin`                    | `pages/admin/index.vue`             | 单路由（`?tab=` 切六个功能，KeepAlive + ClientOnly）；只预渲染默认语言，带语言前缀直接 404         |
@@ -188,7 +189,7 @@ Kuriyona.com/
 | `GET /api/articles/:slug`                     | server/  | 指定文章（所有语言版本）                                                                |
 | `GET /api/health`                             | backend/ | `{ days: [{ date, data }] }`，最近 7 天（`?days=` 1–31），读 KV `health:<date>`；旧单键 `health` 作回退 |
 | `POST /api/health`                            | backend/ | 需 `X-Auth-Key`：默认按 `date` / `timestamp` 的 UTC 日期增量合并（`steps`/`active_calories` 按起止时间、`heart_rate` 按 `time`、`sleep` 按 `session_end_time` 去重），`?mode=replace` 整日覆盖；KV 只保留 7 天（写入设 TTL + 清理旧键），超出窗口返回 400 |
-| `GET /api/city`                               | backend/ | `{ resident, current }`（含 name/adcode/map/weather），读 KV `city:maps`，缺失回退杭州  |
+| `GET /api/city`                               | backend/ | `{ resident, current }`（含 name/adcode/map/weather，天气按各自 adcode 查，相同则复用），读 KV `city:maps`，缺失回退杭州 |
 | `GET /api/city/amap?<参数>`                   | backend/ | 高德代理（需 `X-Auth-Key`）：注入 `AMAP_KEY`，KV 缓存 30 天；`?nocache=1` 只绕过读取    |
 | `GET /api/city/map/upload-url?adcode=`        | backend/ | R2 预签名 PUT 地址，键 `img/site/map/<adcode>.svg`                                      |
 | `PUT /api/city`                               | backend/ | 写 KV `city:maps`（只存 `{ name, adcode }`）                                            |
@@ -288,6 +289,6 @@ bun scripts/upload-blog-og.ts           # 上传（--dry-run 只打印键）
 
 - **`app/data/`**: `useAppConfig()` 数据的唯一来源，`app.config.ts` 只做组合。`profile.json` · `links.json` · `nav.ts`（`NavEntry`）· `timeline.ts`（`TimelineEntry`）· `devices.json`（页面直接 import）· `adminNav.ts`。纯数据用 `.json`，需类型用 `.ts`。类型属于数据层，别反向依赖 `app/composables/`。
 - **`app.config.ts`**: 派生 `aboutNav = nav.filter(onAbout)`。`nav` 顺序即展示顺序；`shortTitleKey` 缺省回退 `titleKey`；`useNav()` / `useAboutNav()` 解析为 `ResolvedNavEntry`。`timeline` 条目可带 `link` 与 `tag`，`/trans` 按 `tag === '性别认同'` 过滤同一份数据。
-- **城市地图与天气**: `GET /api/city` 读 KV `city:maps`，缺失回退杭州 `330100`；`map` 指向 R2 静态 SVG。出图在管理端浏览器（`/admin?tab=city` 动态 `import('@kuriyona/amap-box')`），Worker 只做代理、签发上传地址、写 KV。首页城市卡片复用 `resident`（`useCity()`），预渲染阶段无数据；边界缓存是 `boundaryCache.ts`（IndexedDB）。`resident.weather`：`cityCenter()` 取高德中心点（KV 30 天）→ QWeather（KV 30 分钟）。详见 `backend/docs/city-map.md`。
+- **城市地图与天气**: `GET /api/city` 读 KV `city:maps`，缺失回退杭州 `330100`；`map` 指向 R2 静态 SVG。出图在管理端浏览器（`/admin?tab=city` 动态 `import('@kuriyona/amap-box')`），Worker 只做代理、签发上传地址、写 KV。首页城市 chips 用 `resident` + `current`（同城时合并为一个 chip），`/status` 所在地卡片复用 `current`（均 `useCity()`），预渲染阶段无数据；边界缓存是 `boundaryCache.ts`（IndexedDB）。`weather`：`cityCenter()` 取高德中心点（KV 30 天）→ QWeather（KV 30 分钟，按 adcode 分键）。详见 `backend/docs/city-map.md`。
 - **缓存清除（Cloudflare）**: `/admin?tab=cache` → `router/cache.ts` 两个端点（需 `X-Auth-Key`）。token 只存 Worker（Zone:Read + Cache Purge）。返回 200 只代表请求被收下，是否清掉看 `CF-Cache-Status`。详见 `backend/docs/cache-purge.md`。
 - **管理页**: 单路由 `/admin`，`?tab=` 切换（KeepAlive + ClientOnly），侧栏/顶部菜单共用 `layouts/admin.vue`。预渲染只保留默认语言，`prerender.ignore` 排除 `/en|/ja|/zh-Hant/admin`。失败文案统一经 `adminErrorText` / `adminErrorMessage`。
