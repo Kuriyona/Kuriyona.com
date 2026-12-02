@@ -65,3 +65,6 @@ export interface HealthDay {
 export interface HealthWeek {
   days: HealthDay[];
 }
+
+/** 睡眠阶段：清醒 / 浅睡 / 深睡 / 快速眼动 */
+export type SleepStageKey = 'awake' | 'light' | 'deep' | 'rem';

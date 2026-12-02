@@ -5,6 +5,7 @@ import type {
   HealthSleep,
   HealthSnapshot,
   HealthStep,
+  SleepStageKey,
 } from '@/types/health';
 
 const { data } = useHealth();
@@ -93,10 +94,7 @@ const dayBuckets = computed(() => {
   const buckets = new Map<string, DayBucket>();
   for (const date of weekDates.value) buckets.set(date, emptyBucket(date));
 
-  const sleep = uniqueBy(
-    snapshots.value.flatMap((snapshot) => snapshot.sleep ?? []),
-    (session) => `${session.session_end_time}|${session.duration_seconds}`,
-  );
+  const sleep = dedupeSleepSessions(snapshots.value.flatMap((snapshot) => snapshot.sleep ?? []));
   const activeCalories = uniqueBy(
     snapshots.value.flatMap((snapshot) => snapshot.active_calories ?? []),
     (entry) => `${entry.start_time}|${entry.end_time}|${entry.calories}`,
@@ -182,7 +180,7 @@ const sleepStages = computed(() =>
     .sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time)),
 );
 
-type StageKey = 'awake' | 'light' | 'deep' | 'rem';
+type StageKey = SleepStageKey;
 
 /** Health Connect 睡眠阶段码：1 清醒 / 4 浅睡 / 5 深睡 / 6 快速眼动 */
 const stageKeyOf = (stage: string): StageKey | null => {
@@ -207,17 +205,16 @@ const stageLabel = (stage: string) => {
   const key = stageKeyOf(stage);
   return key ? t(`status.health.stage.${key}`) : stage;
 };
+/** 清醒 → 深睡：主题色（hue 270）由白到深紫，色差收敛 */
+const STAGE_COLORS: Record<StageKey, string> = {
+  awake: 'hsl(270 55% 92%)',
+  rem: 'hsl(272 65% 81%)',
+  light: 'hsl(270 62% 66%)',
+  deep: 'hsl(268 55% 52%)',
+};
 const stageColor = (stage: string) => {
-  switch (stageKeyOf(stage)) {
-    case 'deep':
-      return 'var(--color-theme)';
-    case 'rem':
-      return 'var(--color-text-1)';
-    case 'light':
-      return 'var(--color-text-3)';
-    default:
-      return 'var(--color-text-4)';
-  }
+  const key = stageKeyOf(stage);
+  return key ? STAGE_COLORS[key] : 'var(--color-text-4)';
 };
 
 const sleepLegend = computed(() => {
@@ -244,11 +241,91 @@ const sleepLegend = computed(() => {
 const stageSecondsTotal = computed(() =>
   sleepLegend.value.reduce((sum, entry) => sum + entry.seconds, 0),
 );
+
+/** 周视图图例：固定展示四种阶段，不带时长 */
+const SLEEP_STAGE_ORDER: StageKey[] = ['light', 'deep', 'rem', 'awake'];
+const sleepStageLegend = computed(() =>
+  SLEEP_STAGE_ORDER.map((key) => ({
+    key,
+    label: t(`status.health.stage.${key}`),
+    color: STAGE_COLORS[key],
+  })),
+);
+
+/** 日视图带阶段时长，周视图只展示颜色含义 */
+const sleepLegendEntries = computed(() =>
+  sleepMode.value === 'day'
+    ? sleepLegend.value.map((entry) => ({
+        key: entry.stage,
+        label: entry.label,
+        color: entry.color,
+        seconds: entry.seconds,
+      }))
+    : sleepStageLegend.value.map((entry) => ({ ...entry, seconds: null })),
+);
 const sleepTotal = computed(() => {
   const seconds = sleepStages.value
     .filter((stage) => stageKeyOf(stage.stage) !== 'awake')
     .reduce((sum, stage) => sum + stage.duration_seconds, 0);
   return seconds || null;
+});
+
+type SleepMode = 'day' | 'week';
+
+const sleepMode = ref<SleepMode>('day');
+const sleepModeOptions = [
+  { value: 'day', labelKey: 'status.health.range.day' },
+  { value: 'week', labelKey: 'status.health.range.week' },
+] as const;
+
+/** 日视图：当天各睡眠阶段的时间段（毫秒） */
+const sleepSegments = computed(() =>
+  sleepStages.value.flatMap((stage) => {
+    const key = stageKeyOf(stage.stage);
+    const start = Date.parse(stage.start_time);
+    const end = Date.parse(stage.end_time);
+    if (!key || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) return [];
+    return [{ key: `${stage.start_time}|${stage.end_time}`, start, end, stage: key }];
+  }),
+);
+
+/** 周视图：最近 7 天各阶段总时长（秒） */
+const sleepWeek = computed(() =>
+  weekDays.value.map(({ date, bucket: dayBucket }) => {
+    const totals: Record<StageKey, number> = { awake: 0, light: 0, deep: 0, rem: 0 };
+    for (const session of dayBucket.sleep) {
+      for (const stage of session.stages ?? []) {
+        const key = stageKeyOf(stage.stage);
+        if (key) totals[key] += stage.duration_seconds;
+      }
+    }
+    const total = totals.light + totals.deep + totals.rem;
+    return { key: date, label: weekday(date), totals, total, totalAll: total + totals.awake };
+  }),
+);
+
+const sleepWeekAverage = computed(() => {
+  const days = sleepWeek.value.filter((day) => day.total > 0);
+  return days.length ? days.reduce((sum, day) => sum + day.total, 0) / days.length : null;
+});
+
+const sleepSummary = computed(() => {
+  const seconds = sleepMode.value === 'week' ? sleepWeekAverage.value : sleepTotal.value;
+  return seconds === null ? '--' : formatSpan(seconds);
+});
+
+const sleepHasData = computed(() =>
+  sleepMode.value === 'day'
+    ? sleepSegments.value.length > 0
+    : sleepWeek.value.some((day) => day.totalAll > 0),
+);
+
+const sleepDateLabel = computed(() => {
+  const date = displayDay.value?.date;
+  if (!date) return '';
+  return new Intl.DateTimeFormat(locale.value, { month: 'long', day: 'numeric' }).format(
+    new Date(`${date}T00:00:00`),
+  );
 });
 
 type HeartRange = 'hour' | 'day' | 'week';
@@ -519,9 +596,43 @@ const weekday = (date: string) =>
     </KCard>
 
     <template v-if="hasAnyData">
-      <KCard class="flex flex-col gap-3">
-        <h3 class="text-base font-bold">{{ $t('status.health.sleep-structure') }}</h3>
-        <template v-if="sleepTotal">
+      <KCard class="flex flex-col gap-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="flex flex-wrap items-baseline gap-2">
+            <h3 class="text-base font-bold">{{ $t('status.health.sleep') }}</h3>
+            <span class="text-xs text-(--color-text-3)">
+              {{ sleepMode === 'day' ? sleepDateLabel : $t('status.health.sleep-week-avg') }}
+            </span>
+          </div>
+          <div class="flex rounded-lg bg-(--color-surface-inset) p-1" role="group">
+            <button
+              v-for="option in sleepModeOptions"
+              :key="option.value"
+              type="button"
+              class="rounded-md px-2.5 py-1 text-xs"
+              :class="
+                sleepMode === option.value
+                  ? 'bg-(--color-theme) font-bold text-black'
+                  : 'k-interactive text-(--color-text-2)'
+              "
+              :aria-pressed="sleepMode === option.value"
+              @click="sleepMode = option.value">
+              {{ $t(option.labelKey) }}
+            </button>
+          </div>
+        </div>
+
+        <p class="font-monos text-3xl font-bold">{{ sleepSummary }}</p>
+
+        <SleepChart
+          v-if="sleepHasData"
+          :mode="sleepMode"
+          :segments="sleepSegments"
+          :days="sleepWeek"
+          :colors="STAGE_COLORS" />
+        <p v-else class="py-6 text-center text-sm text-(--color-text-3)">--</p>
+
+        <template v-if="sleepMode === 'day'">
           <div v-if="sleepLegend.length" class="flex h-3 w-full overflow-hidden rounded-full">
             <span
               v-for="entry in sleepLegend"
@@ -532,18 +643,20 @@ const weekday = (date: string) =>
                 backgroundColor: entry.color,
               }" />
           </div>
-          <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--color-text-2)">
-            <span v-for="entry in sleepLegend" :key="entry.stage" class="flex items-center gap-1.5">
-              <span class="size-2 rounded-full" :style="{ backgroundColor: entry.color }" />
-              {{ entry.label }} · {{ formatSpan(entry.seconds) }}
-            </span>
-          </div>
-          <p class="text-sm text-(--color-text-3)">
-            {{ $t('status.health.duration') }}
-            <span class="font-monos text-(--color-text-1)">{{ formatSpan(sleepTotal) }}</span>
-          </p>
         </template>
-        <p v-else class="text-sm text-(--color-text-3)">--</p>
+
+        <div
+          v-if="sleepLegendEntries.length"
+          class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--color-text-2)">
+          <span
+            v-for="entry in sleepLegendEntries"
+            :key="entry.key"
+            class="flex items-center gap-1.5">
+            <span class="size-2 rounded-full" :style="{ backgroundColor: entry.color }" />
+            {{ entry.label }}
+            <template v-if="entry.seconds !== null"> · {{ formatSpan(entry.seconds) }}</template>
+          </span>
+        </div>
       </KCard>
     </template>
   </div>

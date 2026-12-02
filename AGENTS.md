@@ -90,13 +90,13 @@ Kuriyona.com/
 │   │   ├── sidebar/            SidebarClock · ClockDial · SidebarNav
 │   │   ├── admin/              AdminHome · AdminR2 · AdminAskBox · AdminCity · AdminCache · AdminMusic（按 `?tab=` 异步加载，KeepAlive）
 │   │   ├── timeline/           TimelineList（/timeline 与 /trans 共用）
-│   │   └── status/             HealthPanel（/status 健康数据栏目）· HealthRings（三环进度面板）· HealthChart（心率 / 步数图表 + 悬浮提示）
+│   │   └── status/             HealthPanel（/status 健康数据栏目）· HealthRings（三环进度面板）· SleepChart（睡眠日 / 周图表）· HealthChart（心率 / 步数图表 + 悬浮提示）
 │   ├── composables/            自动导入：useSearch · useToast · useNav/useAboutNav · useCity · useMusic · useHealth · useCodeCopy · useHeadingAnchor · useTimelineLink · useSurfaceLevel · usePageScrollLock · useCloudflareStatus · useAppBar
 │   ├── layouts/                default.vue · admin.vue（宽屏左侧 sticky 竖导航 / 窄屏顶部 KSelect，切 `/admin?tab=`）
 │   ├── pages/                  index · trans · devices · blog/{index,[slug]} · timeline · status · friends-and-links · ask-box/{index,ask} · admin/index（单路由，`?tab=`）
 │   ├── stores/main.ts          Pinia：JWT（Turnstile 验证后存）
 │   ├── types/                  客户端共享类型（显式 import）：city.ts · music.ts · health.ts · cloudflare.ts
-│   ├── utils/                  自动导入：api.ts · time.ts · greet.ts · boundaryCache.ts · adminError.ts · aiReview.ts · pagefind.ts · icons.gen.ts（生成，勿手改）· weatherIcon.ts · highlightMotion.ts · fontLinks.ts
+│   ├── utils/                  自动导入：api.ts · time.ts · sleep.ts · greet.ts · boundaryCache.ts · adminError.ts · aiReview.ts · pagefind.ts · icons.gen.ts（生成，勿手改）· weatherIcon.ts · highlightMotion.ts · fontLinks.ts
 │   ├── content/blog/<lang>/    博客 Markdown 源（zh-Hans/zh-Hant/en/ja）
 │   └── data/                   profile.json · links.json · nav.ts · timeline.ts · devices.json · adminNav.ts
 ├── server/                     Nitro API：utils.ts（markdown-exit + Shiki + TOC + 外链图标）· api/articles.ts · api/articles/[slug].ts
@@ -158,8 +158,9 @@ Kuriyona.com/
 | `SidebarClock`    | `sidebar/`  | 右侧边栏时钟：表盘 + 时间 + 日/周/月/年进度条（SSR 占位符） |
 | `SidebarNav`      | `sidebar/`  | 右侧边栏站点导航（当前页高亮）                           |
 | `TimelineList`    | `timeline/` | 时间线条目列表                                           |
-| `HealthPanel`     | `status/`   | 最近 7 天健康数据：第一行三环 + 步数，第二行心率，下方睡眠结构 |
+| `HealthPanel`     | `status/`   | 最近 7 天健康数据：第一行三环 + 步数，第二行心率，下方睡眠（日 / 周） |
 | `HealthRings`     | `status/`   | 三环进度面板（内睡眠 / 中活动 / 外步数）：主题色填充，悬浮显示 tooltip |
+| `SleepChart`      | `status/`   | 睡眠图表：日视图为阶段时间轴（底部时间刻度），周视图为每日堆叠柱（右侧时间轴），悬浮显示 tooltip |
 | `HealthChart`     | `status/`   | 折线 / 柱状图表：心率（小时、天每半小时、周每天）、步数（周每天），悬浮显示圆点、竖线与 tooltip |
 
 ### 页面路由总览
