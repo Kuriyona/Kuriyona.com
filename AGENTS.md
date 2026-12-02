@@ -187,7 +187,7 @@ Kuriyona.com/
 | `GET /api/articles`                           | server/  | 文章元信息列表（无 content）                                                            |
 | `GET /api/articles/:slug`                     | server/  | 指定文章（所有语言版本）                                                                |
 | `GET /api/health`                             | backend/ | `{ days: [{ date, data }] }`，最近 7 天（`?days=` 1–31），读 KV `health:<date>`；旧单键 `health` 作回退 |
-| `POST /api/health`                            | backend/ | 需 `X-Auth-Key`：JSON 快照按 `date` / `timestamp` 的 UTC 日期写 KV `health:<date>`        |
+| `POST /api/health`                            | backend/ | 需 `X-Auth-Key`：默认按 `date` / `timestamp` 的 UTC 日期增量合并（`steps`/`active_calories` 按起止时间、`heart_rate` 按 `time`、`sleep` 按 `session_end_time` 去重），`?mode=replace` 整日覆盖；KV 只保留 7 天（写入设 TTL + 清理旧键），超出窗口返回 400 |
 | `GET /api/city`                               | backend/ | `{ resident, current }`（含 name/adcode/map/weather），读 KV `city:maps`，缺失回退杭州  |
 | `GET /api/city/amap?<参数>`                   | backend/ | 高德代理（需 `X-Auth-Key`）：注入 `AMAP_KEY`，KV 缓存 30 天；`?nocache=1` 只绕过读取    |
 | `GET /api/city/map/upload-url?adcode=`        | backend/ | R2 预签名 PUT 地址，键 `img/site/map/<adcode>.svg`                                      |
