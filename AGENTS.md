@@ -31,8 +31,8 @@ pnpm fmt             oxfmt + sort-i18n
 
 # 后端（backend/ 独立子包，通过 api:* 转发；wrangler 装在根目录）
 pnpm api:install     安装后端依赖
-pnpm api:dev         wrangler dev --port 62802，portless → https://kuriyona-api.localhost
-pnpm api:run         wrangler dev --port 62802，不映射域名
+pnpm api:dev         portless alias + wrangler dev --ip 0.0.0.0 --port 62802 → https://kuriyona-api.localhost
+pnpm api:run         wrangler dev --port 62802，仅本机
 pnpm api:orm-generate  改 schema 后生成 Drizzle 迁移
 pnpm api:d1:migrate:local   应用迁移到本地 D1
 pnpm api:d1:migrate:remote  应用迁移到远程 D1
@@ -237,7 +237,7 @@ bun scripts/upload-blog-og.ts           # 上传（--dry-run 只打印键）
 - **Env vars**: Worker 从 `c.env` 读，每请求校验必需项。本地模板 `.dev.vars.example`（复制为 `.dev.vars`），生产 `wrangler secret put`。必需 7 项：`JWT_SECRET`、`AUTH_KEY`、`TURNSTILE_SECRET_KEY`、`ENDPOINT`、`ACCESS_KEY_ID`、`SECRET_ACCESS_KEY`、`BUCKET_NAME`（`DB`/`STATUS_KV` 由 binding 提供）。可选：`AMAP_KEY`、`CF_API_TOKEN`（需 Zone:Read + Cache Purge）。
 - **API client**: `app/utils/api.ts` 导出 ky 的 `fetchApi`，注入 `X-Auth-Key`（`localStorage.API_KEY`）。开发 host `https://kuriyona-api.localhost/api`，生产同源 `/api`。
 - **Admin auth**: `useStorage('API_KEY')`，每请求现读。必须用 `X-Auth-Key`，不能用 `Authorization`（JWT 通道）。
-- **本地开发（portless）**: `pnpm dev` / `pnpm api:dev` 经 portless 提供 HTTPS 域名。首次 `portless trust`；代理默认 443（需 sudo，否则 `portless proxy start --port 1355 --https`）。app 名在根 `package.json` 的 `"portless": "kuriyona"` 与 `api:dev` 的 `--name kuriyona-api`；`PORTLESS_TLD=localhost` 两脚本成对，改一处必须改另一处；`--app-port 62802` 与 `wrangler dev --port 62802` 也成对。不经 portless：`pnpm dev:plain`（3000）/ `pnpm api:run`（62802）/ `PORTLESS=0 pnpm dev`。
+- **本地开发（portless）**: `pnpm dev` 由 portless 托管（`https://kuriyona.localhost`）。`pnpm api:dev` 先用 `portless alias kuriyona-api 62802` 注册静态路由（`https://kuriyona-api.localhost`），再起 `wrangler dev --ip 0.0.0.0 --port 62802`——后端不经 portless，不触发其参数/LAN 判定；默认对局域网开放（纯 HTTP，key/JWT 明文，仅限可信网络）。首次 `portless trust`；代理默认 443（需 sudo，否则 `portless proxy start --port 1355 --https`）。别名要等代理运行（`pnpm dev`）后才可访问，`portless clean` 后需重跑 `api:dev`。不经 portless：`pnpm dev:plain`（3000）/ `pnpm api:run`（62802）/ `PORTLESS=0 pnpm dev`。
 
 ### i18n 与内容
 

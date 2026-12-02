@@ -47,11 +47,12 @@ pnpm exec wrangler kv namespace create kuriyona-kv   # 输出 id 填回 wrangler
 
 ```bash
 # API + 静态站点（单 Worker）。要求根目录 dist/ 存在，否则先 `pnpm generate`
-pnpm api:dev                    # portless → https://kuriyona-api.localhost（wrangler dev --port 62802）
+pnpm api:dev                    # 注册别名 → https://kuriyona-api.localhost，再起 wrangler dev --ip 0.0.0.0 --port 62802
 pnpm api:run                    # 不经 portless → http://localhost:62802
 ```
 
 - API 全部挂在 `/api/*`，例如 `http://localhost:62802/api`、`http://localhost:62802/api/city`；经 portless 时同一路径在 `https://kuriyona-api.localhost/api`。
+- wrangler 默认 `--ip 0.0.0.0`，局域网设备可直接访问 `http://<局域网 IP>:62802/api`（纯 HTTP，key/JWT 明文，仅限可信网络）。
 - 同 Worker 也会从 `./dist` 提供 Nuxt 静态产物。
 
 前端 dev（另开终端）：
@@ -60,11 +61,11 @@ pnpm api:run                    # 不经 portless → http://localhost:62802
 pnpm generate && pnpm index && pnpm dev
 ```
 
-`pnpm dev` 的 DEV API host 为 `https://kuriyona-api.localhost/api`，因此 `api:dev` 必须经 portless 跑（前端与 API 是两个来源，跨域由 Worker 的 `cors({ origin: '*' })` 兜住）。
+`pnpm dev` 的 DEV API host 为 `https://kuriyona-api.localhost/api`；`api:dev` 通过 `portless alias kuriyona-api 62802` 把该域名指向 wrangler（wrangler 本身不经 portless，默认 `--ip 0.0.0.0` 对局域网开放），跨域由 Worker 的 `cors({ origin: '*' })` 兜住。别名是静态路由：要等 portless 代理运行后才可访问，`portless clean` 后需重跑 `api:dev`。
 
 ## 5. portless
 
-`pnpm dev` / `pnpm api:dev` 用 [portless](https://www.npmjs.com/package/portless) 把本地端口映射成 HTTPS 域名（`pnpm add -g portless`，需 Node ≥ 24）。首次使用需要信任本地 CA（需 sudo）：
+`pnpm dev` 用 [portless](https://www.npmjs.com/package/portless) 托管前端 HTTPS 域名；`pnpm api:dev` 用 `portless alias` 把 API 端口挂到同一个代理（`pnpm add -g portless`，需 Node ≥ 24）。首次使用需要信任本地 CA（需 sudo）：
 
 ```bash
 portless trust
@@ -72,11 +73,11 @@ portless trust
 
 本地域名不用命令行参数拼，全部来自仓库内的配置文件：
 
-| 项          | 位置                                                                         | 值             |
-| ----------- | ---------------------------------------------------------------------------- | -------------- |
-| 前端 app 名 | 根 `package.json` 的 `"portless"` 键                                         | `kuriyona`     |
-| API app 名  | 根 `package.json` 的 `api:dev` 脚本里的 `--name`                             | `kuriyona-api` |
-| 代理 TLD    | 根 `package.json` 的 `dev` / `api:dev` 脚本内联的 `PORTLESS_TLD`（两处成对） | `localhost`    |
+| 项          | 位置                                                                           | 值             |
+| ----------- | ------------------------------------------------------------------------------ | -------------- |
+| 前端 app 名 | 根 `package.json` 的 `"portless"` 键                                           | `kuriyona`     |
+| API app 名  | 根 `package.json` 的 `api:dev` 脚本里的 `portless alias` 名称                  | `kuriyona-api` |
+| 代理 TLD    | 根 `package.json` 的 `dev` 脚本内联的 `PORTLESS_TLD`（alias 跟随代理当前 TLD） | `localhost`    |
 
 即 `https://<app 名>.localhost`，域名自动解析到 `127.0.0.1`，无需改 hosts。`PORTLESS_TLD` 不能放 `.env`（`pnpm run` 的脚本执行不加载 `.env`，portless 读不到），所以内联在脚本首部。
 
@@ -86,7 +87,7 @@ portless trust
 portless proxy start --port 1355 --https   # URL 会变成 https://<name>.localhost:1355
 ```
 
-**`api:dev` 里 `--app-port 62802` 与 `wrangler dev --port 62802` 成对**：Nuxt 会读 portless 注入的 `PORT`，但 wrangler 不读，必须显式写死并让 portless 指向同一端口。
+**`api:dev` 里 alias 的 62802 与 `wrangler dev --port 62802` 成对**：wrangler 不经 portless、不读它注入的 `PORT`，端口必须显式写死，且别名要指向同一端口。`--ip 0.0.0.0` 只改监听地址，不影响端口。
 
 ## 6. 修改 schema 的流程
 

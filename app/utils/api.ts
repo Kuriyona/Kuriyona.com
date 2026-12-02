@@ -6,7 +6,7 @@ const key = useStorage('API_KEY', '');
 /** 与后端 `backend/src/plugin/auth.ts` 的 `AUTH_KEY_HEADER` 对应 */
 const AUTH_KEY_HEADER = 'X-Auth-Key';
 
-// 开发：portless（pnpm api:dev）把 wrangler dev 的 62802 映射成该域名，见根 AGENTS.md
+// 开发：pnpm api:dev 用 portless alias 把 wrangler 的 62802 映射成该域名，见根 AGENTS.md
 const API_BASE_URL = import.meta.env.DEV ? 'https://kuriyona-api.localhost/api' : '/api';
 
 const client = ky.create({
