@@ -12,6 +12,12 @@ export interface NavEntry {
   onAbout?: boolean;
 }
 
+/**
+ * 状态页与健康数据暂时停用：false 时导航不露出 `/status`，页面直接 404，也不预渲染。
+ * 恢复时改回 true，并同步 `nuxt.config.ts` 的 `prerender.ignore` / `sitemap.exclude` 与 `backend/index.ts` 的 `HEALTH_ENABLED`。
+ */
+export const statusPageEnabled = false;
+
 /** 顺序即抽屉 / SidebarNav / 关于页的展示顺序 */
 export const nav: NavEntry[] = [
   {
@@ -27,7 +33,9 @@ export const nav: NavEntry[] = [
     descKey: 'trans.desc',
   },
   { to: '/timeline', titleKey: 'timeline.title', descKey: 'timeline.desc' },
-  { to: '/status', titleKey: 'status.title', descKey: 'status.desc' },
+  ...(statusPageEnabled
+    ? [{ to: '/status', titleKey: 'status.title', descKey: 'status.desc' }]
+    : []),
   {
     to: '/devices',
     titleKey: 'devices.title',

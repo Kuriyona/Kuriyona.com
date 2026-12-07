@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { statusPageEnabled } from '~/data/nav';
+
+if (!statusPageEnabled) throw createError({ statusCode: 404, statusMessage: 'Not Found' });
+
 useSeoMeta({ title: $t('status.title') });
 </script>
 

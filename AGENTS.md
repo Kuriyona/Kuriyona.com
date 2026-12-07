@@ -174,7 +174,7 @@ Kuriyona.com/
 | `/blog`                     | `pages/blog/index.vue`              | 文章列表（按语言过滤；语言标签是 button，不切换站点语言，不产生可爬的 `?lang` 链接）               |
 | `/blog/:slug`               | `pages/blog/[slug].vue`             | 文章详情（多语言、顶栏标题、目录、阅读进度；`?lang=` 只切正文版本）                                |
 | `/timeline`                 | `pages/timeline/index.vue`          | 时间线（倒序，可选 link 跳转）                                                                     |
-| `/status`                   | `pages/status/index.vue`            | 个人状态；当前所在地与实时天气（客户端取 `/api/city`）、健康数据栏目（客户端取 `/api/health`，按记录日期切分最近 7 天） |
+| `/status`                   | `pages/status/index.vue`            | **暂时禁用**（`app/data/nav.ts` 的 `statusPageEnabled=false`：不预渲染、导航不露出、访问 404）；恢复后为个人状态：当前所在地与实时天气（客户端取 `/api/city`）、健康数据栏目（客户端取 `/api/health`，按记录日期切分最近 7 天） |
 | `/friends-and-links`        | `pages/friends-and-links/index.vue` | 友链页                                                                                             |
 | `/ask-box` · `/ask-box/ask` | `pages/ask-box/*`                   | 提问箱列表 · 提交提问（Turnstile）                                                                 |
 | `/admin`                    | `pages/admin/index.vue`             | 单路由（`?tab=` 切六个功能，KeepAlive + ClientOnly）；只预渲染默认语言，带语言前缀直接 404         |
@@ -187,8 +187,8 @@ Kuriyona.com/
 | --------------------------------------------- | -------- | --------------------------------------------------------------------------------------- |
 | `GET /api/articles`                           | server/  | 文章元信息列表（无 content）                                                            |
 | `GET /api/articles/:slug`                     | server/  | 指定文章（所有语言版本）                                                                |
-| `GET /api/health`                             | backend/ | `{ days: [{ date, data }] }`，默认最近 7 天（`?days=` 1–31），读 KV `health:<date>`；旧单键 `health` 作回退 |
-| `POST /api/health`                            | backend/ | 需 `X-Auth-Key`：请求体按样本自身时间（`steps`/`active_calories` 取 `start_time`、`heart_rate` 取 `time`、`sleep` 取 `session_end_time`，其余落到 `date`/`timestamp` 那天）拆到各 UTC 日期后增量合并（采样按时间键去重），`?mode=replace` 按日期整日覆盖；KV 保留 8 天（读取 7 天 + 时区余量，写入设 TTL + 清理旧键），窗口外的日期跳过，全部超出返回 400 |
+| `GET /api/health`                             | backend/ | **暂时禁用**（`backend/index.ts` 的 `HEALTH_ENABLED=false`，路由不注册即 404）；恢复后：`{ days: [{ date, data }] }`，默认最近 7 天（`?days=` 1–31），读 KV `health:<date>`；旧单键 `health` 作回退 |
+| `POST /api/health`                            | backend/ | **暂时禁用**（同上）；恢复后需 `X-Auth-Key`：请求体按样本自身时间（`steps`/`active_calories` 取 `start_time`、`heart_rate` 取 `time`、`sleep` 取 `session_end_time`，其余落到 `date`/`timestamp` 那天）拆到各 UTC 日期后增量合并（采样按时间键去重），`?mode=replace` 按日期整日覆盖；KV 保留 8 天（读取 7 天 + 时区余量，写入设 TTL + 清理旧键），窗口外的日期跳过，全部超出返回 400 |
 | `GET /api/city`                               | backend/ | `{ resident, current }`（含 name/adcode/map/weather，天气按各自 adcode 查，相同则复用），读 KV `city:maps`，缺失回退杭州 |
 | `GET /api/city/amap?<参数>`                   | backend/ | 高德代理（需 `X-Auth-Key`）：注入 `AMAP_KEY`，KV 缓存 30 天；`?nocache=1` 只绕过读取    |
 | `GET /api/city/map/upload-url?adcode=`        | backend/ | R2 预签名 PUT 地址，键 `img/site/map/<adcode>.svg`                                      |
