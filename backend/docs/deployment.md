@@ -46,6 +46,8 @@ done
 
 可选：`CLOUDFLARE_CACHE_TOKEN`（管理端 `/admin/cache` 清 Cloudflare 边缘缓存走 `/api/cache/*`）。需要 **Zone:Read**（列域名 / 用域名换 zone id）与 **Cache Purge**（`POST /zones/{id}/purge_cache`）两个权限，Zone Resources 选全部域名才能清「名下其他域名」；权限与限流见 `docs/cache-purge.md`。不设它只有清缓存那条链路 500，其余接口不受影响。
 
+Status Neko 客户端上传 `/api/status-neko/status/v1` 时，`X-Auth-Token` 直接使用 `AUTH_KEY`；上传数据落 D1，保留 7 天，并按 `wrangler.jsonc` 的 cron 每小时清理。
+
 ### R2 凭据从哪来
 
 `CLOUDFLARE_R2_ACCESS_KEY_ID` / `CLOUDFLARE_R2_BUCKET_NAME` / `CLOUDFLARE_R2_ENDPOINT` / `CLOUDFLARE_R2_SECRET_ACCESS_KEY` 对应 Dashboard → R2 → *Manage API tokens* 建一个 scoped 到桶 `kuriyona-r2`（Object Read & Write）的 token 时展示的那几行；过期/被删时整条链路（`/api/r2/*`、城市地图出图上传、`scripts/upload-blog-og.ts`）都会 `Unauthorized` 或 502。

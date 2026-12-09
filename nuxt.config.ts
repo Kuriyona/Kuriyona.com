@@ -31,12 +31,7 @@ export default defineNuxtConfig({
     prerender: {
       // Nitro 对字符串形式的 ignore 用 startsWith 前缀匹配（不是 glob），`/admin/**` 永远匹配不到。
       // 管理端收口为单路由 /admin，只预渲染默认语言；带语言前缀的 admin 不生成（直接访问 404）。
-      ignore: [
-        ...locales.filter((l) => l.code !== 'zh-Hans').map((l) => `/${l.code}/admin`),
-        // 状态页暂时禁用（`app/data/nav.ts` 的 `statusPageEnabled`）：不预渲染，访问走 404。
-        '/status',
-        ...locales.filter((l) => l.code !== 'zh-Hans').map((l) => `/${l.code}/status`),
-      ],
+      ignore: [...locales.filter((l) => l.code !== 'zh-Hans').map((l) => `/${l.code}/admin`)],
     },
   },
   i18n: {
@@ -112,7 +107,6 @@ export default defineNuxtConfig({
     name: "Kuriyona's Space",
   },
   sitemap: {
-    // `/status` 暂时禁用，同 `nitro.prerender.ignore`；恢复时一并移除。
-    exclude: ['/admin/**', '/status', '/*/status'],
+    exclude: ['/admin/**'],
   },
 });

@@ -13,4 +13,5 @@ export const adminNav: AdminNavEntry[] = [
   { tab: 'city', icon: 'material-symbols:map', label: '城市地图' },
   { tab: 'cache', icon: 'material-symbols:delete-sweep', label: '缓存清除' },
   { tab: 'music', icon: 'material-symbols:music-note', label: '音乐缓存' },
+  { tab: 'status-neko', icon: 'material-symbols:devices', label: '状态设备' },
 ];

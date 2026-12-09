@@ -72,18 +72,22 @@ const updateWeather = async (env: Env, city: CityRef): Promise<unknown> => {
 // ── 城市（公开读 / 管理端写）──
 // 实时天气按各自中心点查，嵌在 resident / current 上；两地相同（常态）就只查一次。
 // `PUT` 的响应仍只有配置，不带天气。
-export const getCity: H = async (c) => {
-  c.header('cache-control', 'public, max-age=1800');
-  const cities = await readCityMaps(c.env);
-  const residentWeather = await updateWeather(c.env, cities.resident);
+export const loadCityPayload = async (env: Env) => {
+  const cities = await readCityMaps(env);
+  const residentWeather = await updateWeather(env, cities.resident);
   const currentWeather =
     cities.current.adcode === cities.resident.adcode
       ? residentWeather
-      : await updateWeather(c.env, cities.current);
-  return c.json({
+      : await updateWeather(env, cities.current);
+  return {
     resident: { ...cities.resident, weather: residentWeather },
     current: { ...cities.current, weather: currentWeather },
-  });
+  };
+};
+
+export const getCity: H = async (c) => {
+  c.header('cache-control', 'public, max-age=1800');
+  return c.json(await loadCityPayload(c.env));
 };
 
 export const putCity: H = async (c) => {

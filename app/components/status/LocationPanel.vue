@@ -1,9 +1,11 @@
 <script setup lang="ts">
-const { data: cities } = useCity();
+import type { City } from '@/types/city';
+
+const props = defineProps<{ city?: City | null }>();
 const { t } = useI18n();
 
 /** 状态页展示「现在在的位置」，即 current；天气由后端按该城市中心点查询 */
-const city = computed(() => cities.value?.current);
+const city = computed(() => props.city ?? null);
 const now = computed(() => city.value?.weather?.now);
 
 const metrics = computed(() => {

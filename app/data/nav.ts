@@ -13,10 +13,10 @@ export interface NavEntry {
 }
 
 /**
- * 状态页与健康数据暂时停用：false 时导航不露出 `/status`，页面直接 404，也不预渲染。
- * 恢复时改回 true，并同步 `nuxt.config.ts` 的 `prerender.ignore` / `sitemap.exclude` 与 `backend/index.ts` 的 `HEALTH_ENABLED`。
+ * 状态页：false 时导航不露出 `/status`，页面直接 404，也不预渲染。
+ * 停用健康数据时只保留后端的 `HEALTH_ENABLED = false`；状态页本身仍展示其他板块。
  */
-export const statusPageEnabled = false;
+export const statusPageEnabled = true;
 
 /** 顺序即抽屉 / SidebarNav / 关于页的展示顺序 */
 export const nav: NavEntry[] = [

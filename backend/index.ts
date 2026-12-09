@@ -17,6 +17,14 @@ import { amapProxy, cityMapUploadUrl, getCity, putCity } from './src/router/city
 import { getHealth, putHealth } from './src/router/health';
 import { getMusicLyric, getMusicPlaylist, purgeMusicCache } from './src/router/music';
 import { listR2, signedUrl } from './src/router/r2';
+import {
+  deleteStatusApp,
+  getStatus,
+  getStatusApps,
+  pruneStatusNeko,
+  putStatusApp,
+  uploadStatus,
+} from './src/router/status-neko';
 import { verifyTurnstile } from './src/utils';
 
 const api = new Hono<{ Bindings: Env }>()
@@ -57,6 +65,11 @@ const api = new Hono<{ Bindings: Env }>()
   .get('/city/amap', requireAuthKey, amapProxy)
   .get('/city/map/upload-url', requireAuthKey, cityMapUploadUrl)
   .put('/city', requireAuthKey, putCity)
+  .get('/status', getStatus)
+  .get('/apps', requireAuthKey, getStatusApps)
+  .put('/apps', requireAuthKey, putStatusApp)
+  .delete('/apps', requireAuthKey, deleteStatusApp)
+  .post('/status-neko/status/v1', uploadStatus)
   .get('/music/playlist', getMusicPlaylist)
   .get('/music/lyric', getMusicLyric)
   .post('/music/cache/purge', requireAuthKey, purgeMusicCache)
@@ -73,4 +86,9 @@ const text: Handler<{ Bindings: Env }> = (c) => c.text('This API site of Kuriyon
 
 const app = new Hono<{ Bindings: Env }>().get('/api', text).get('/api/', text).route('/api', api);
 
-export default app;
+export default {
+  fetch: app.fetch.bind(app),
+  scheduled: (_controller, env, ctx) => {
+    ctx.waitUntil(pruneStatusNeko(env));
+  },
+} satisfies ExportedHandler<Env>;

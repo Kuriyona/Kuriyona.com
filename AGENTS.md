@@ -88,29 +88,29 @@ Kuriyona.com/
 │   │   ├── blog/               BlogToc
 │   │   ├── home/               CardContact · CardGames
 │   │   ├── sidebar/            SidebarClock · ClockDial · SidebarNav
-│   │   ├── admin/              AdminHome · AdminR2 · AdminAskBox · AdminCity · AdminCache · AdminMusic（按 `?tab=` 异步加载，KeepAlive）
+│   │   ├── admin/              AdminHome · AdminR2 · AdminAskBox · AdminCity · AdminCache · AdminMusic · AdminStatusNeko（按 `?tab=` 异步加载，KeepAlive）
 │   │   ├── timeline/           TimelineList（/timeline 与 /trans 共用）
-│   │   └── status/             HealthPanel（/status 健康数据栏目）· LocationPanel（当前所在地与实时天气）· HealthRings（三环进度面板）· SleepChart（睡眠日 / 周图表）· HealthChart（心率 / 步数图表 + 悬浮提示）
-│   ├── composables/            自动导入：useSearch · useToast · useNav/useAboutNav · useCity · useMusic · useHealth · useCodeCopy · useHeadingAnchor · useTimelineLink · useSurfaceLevel · usePageScrollLock · useCloudflareStatus · useAppBar
+│   │   └── status/             StatusDeviceWindows/Android（设备卡片）· StatusResourceRings（CPU/内存/GPU 三个独立小圆环）· StatusScreenTimeBars（7 天屏幕时间）· StatusAppUsageBars（24h/7d 堆叠柱）· StatusMusic（当前媒体）· LocationPanel（当前所在地与实时天气）· HealthPanel/HealthRings/SleepChart/HealthChart（健康板块暂时停用，保留）
+│   ├── composables/            自动导入：useSearch · useToast · useNav/useAboutNav · useCity · useStatusNeko · useMusic · useHealth · useCodeCopy · useHeadingAnchor · useTimelineLink · useSurfaceLevel · usePageScrollLock · useCloudflareStatus · useAppBar
 │   ├── layouts/                default.vue · admin.vue（宽屏左侧 sticky 竖导航 / 窄屏顶部 KSelect，切 `/admin?tab=`）
 │   ├── pages/                  index · trans · devices · blog/{index,[slug]} · timeline · status · friends-and-links · ask-box/{index,ask} · admin/index（单路由，`?tab=`）
 │   ├── stores/main.ts          Pinia：JWT（Turnstile 验证后存）
-│   ├── types/                  客户端共享类型（显式 import）：city.ts · music.ts · health.ts · cloudflare.ts
+│   ├── types/                  客户端共享类型（显式 import）：city.ts · music.ts · health.ts · cloudflare.ts · status-neko.ts
 │   ├── utils/                  自动导入：api.ts · time.ts · sleep.ts · greet.ts · boundaryCache.ts · adminError.ts · aiReview.ts · pagefind.ts · icons.gen.ts（生成，勿手改）· weatherIcon.ts · highlightMotion.ts · fontLinks.ts
 │   ├── content/blog/<lang>/    博客 Markdown 源（zh-Hans/zh-Hant/en/ja）
 │   └── data/                   profile.json · links.json · nav.ts · timeline.ts · devices.json · adminNav.ts
 ├── server/                     Nitro API：utils.ts（markdown-exit + Shiki + TOC + 外链图标）· api/articles.ts · api/articles/[slug].ts
 ├── scripts/                    generate-icons.ts · generate-blog-og.ts · upload-blog-og.ts · download-fonts.ts · generate-zh-hant.ts · sort-i18n.ts · check-contrast.ts · check-blog-dates.ts · tsconfig.json
 ├── backend/                    后端子包（自带 lockfile）：Cloudflare Workers + Hono + D1
-│   ├── index.ts                Worker 入口（导出 Hono app，挂 /api/*）
-│   ├── src/                    env.ts · city-map.ts · amap.ts · db/schema.ts · plugin/auth.ts · router/{ask-box,r2,city,health,cache,music} · utils.ts
+│   ├── index.ts                Worker 入口（fetch 挂 /api/*，scheduled 每小时清理过期数据）
+│   ├── src/                    env.ts · city-map.ts · amap.ts · db/schema.ts · plugin/auth.ts · router/{ask-box,r2,city,health,cache,music,status-neko} · utils.ts
 │   ├── drizzle/                SQLite 迁移
 │   └── docs/                   development / deployment / city-map / cache-purge
 ├── i18n/locales/               zh-Hans.json（默认）/ zh-Hant.json / en.json / ja.json
 ├── public/                     robots.txt · _headers · _redirects
 ├── .cache/                     gitignored：og/ · pagefind/ · fonts/ · map{,-cache}/
 ├── nuxt.config.ts              模块 · i18n · components(pathPrefix:false) · nitro 输出 dist · pagefind-dev 插件 · build.transpile:['reka-ui'] · vite.optimizeDeps.include · GIT_HASH/BUILD_TIME
-├── wrangler.jsonc              根 Worker：main=backend/index.ts · assets=./dist · run_worker_first 为 /api · D1 binding DB · KV binding STATUS_KV
+├── wrangler.jsonc              根 Worker：main=backend/index.ts · assets=./dist · run_worker_first 为 /api · D1 binding DB · KV binding STATUS_KV · 每小时 cron
 ├── package.json                无 lint/typecheck/test；含 api:* 与 deploy
 └── .dev.vars.example · pnpm-workspace.yaml · vite-env.d.ts · .oxfmtrc.json
 ```
@@ -158,8 +158,14 @@ Kuriyona.com/
 | `SidebarClock`    | `sidebar/`  | 右侧边栏时钟：表盘 + 时间 + 日/周/月/年进度条（SSR 占位符） |
 | `SidebarNav`      | `sidebar/`  | 右侧边栏站点导航（当前页高亮）                           |
 | `TimelineList`    | `timeline/` | 时间线条目列表                                           |
-| `LocationPanel` | `status/`   | 当前所在地（`/api/city` 的 `current`）：城市地图 + 实时天气详情 |
-| `HealthPanel`     | `status/`   | 最近 7 天健康数据：第一行三环 + 步数，第二行心率，下方睡眠（日 / 周） |
+| `StatusDeviceWindows` | `status/` | Windows 设备卡片：CPU/内存/GPU 三个独立小圆环 + 在线状态 + 白名单应用堆叠排名 |
+| `StatusDeviceAndroid` | `status/` | Android 设备卡片：环形电量、网络、最近 7 天屏幕时间、更新时间 |
+| `StatusResourceRings` | `status/` | CPU / 内存 / GPU 三个独立小圆环（宽屏纵向、窄屏横向） |
+| `StatusScreenTimeBars` | `status/` | 最近 7 天屏幕时间柱状图（每项悬浮显示日期与时长） |
+| `StatusAppUsageBars` | `status/` | 应用排名横柱：深色 24 小时、浅色 7 天，当前应用置顶 |
+| `StatusMusic` | `status/` | 当前媒体播放状态（`/api/status` 的 `music`） |
+| `LocationPanel` | `status/`   | 当前所在地（`/api/status` 的 `city.current`）：城市地图 + 实时天气详情 |
+| `HealthPanel`     | `status/`   | 健康板块暂时停用；保留原实现，恢复时接回 `/api/health` |
 | `HealthRings`     | `status/`   | 三环进度面板（内睡眠 / 中活动 / 外步数）：主题色填充，悬浮显示 tooltip |
 | `SleepChart`      | `status/`   | 睡眠图表：日视图为阶段时间轴（底部时间刻度），周视图为每日堆叠柱（右侧时间轴），悬浮显示 tooltip |
 | `HealthChart`     | `status/`   | 折线 / 柱状图表：心率（小时、天每半小时、周每天）、步数（周每天），悬浮显示圆点、竖线与 tooltip |
@@ -174,10 +180,10 @@ Kuriyona.com/
 | `/blog`                     | `pages/blog/index.vue`              | 文章列表（按语言过滤；语言标签是 button，不切换站点语言，不产生可爬的 `?lang` 链接）               |
 | `/blog/:slug`               | `pages/blog/[slug].vue`             | 文章详情（多语言、顶栏标题、目录、阅读进度；`?lang=` 只切正文版本）                                |
 | `/timeline`                 | `pages/timeline/index.vue`          | 时间线（倒序，可选 link 跳转）                                                                     |
-| `/status`                   | `pages/status/index.vue`            | **暂时禁用**（`app/data/nav.ts` 的 `statusPageEnabled=false`：不预渲染、导航不露出、访问 404）；恢复后为个人状态：当前所在地与实时天气（客户端取 `/api/city`）、健康数据栏目（客户端取 `/api/health`，按记录日期切分最近 7 天） |
+| `/status`                   | `pages/status/index.vue`            | 个人状态：所在地（`/api/status` 的 `city`）、Status Neko 设备（Windows 占用小圆环与白名单应用排名 / Android 电量、网络、7 天屏幕时间）、当前媒体；健康板块显示「暂时不可用」占位 |
 | `/friends-and-links`        | `pages/friends-and-links/index.vue` | 友链页                                                                                             |
 | `/ask-box` · `/ask-box/ask` | `pages/ask-box/*`                   | 提问箱列表 · 提交提问（Turnstile）                                                                 |
-| `/admin`                    | `pages/admin/index.vue`             | 单路由（`?tab=` 切六个功能，KeepAlive + ClientOnly）；只预渲染默认语言，带语言前缀直接 404         |
+| `/admin`                    | `pages/admin/index.vue`             | 单路由（`?tab=` 切七个功能，KeepAlive + ClientOnly）；只预渲染默认语言，带语言前缀直接 404         |
 
 内容型页面根 `<AppPage>` 带 `data-pagefind-body`；`/blog`、`/ask-box`、`/status`（客户端取数）、`/admin` 及 404 不入索引。
 
@@ -193,6 +199,11 @@ Kuriyona.com/
 | `GET /api/city/amap?<参数>`                   | backend/ | 高德代理（需 `X-Auth-Key`）：注入 `AMAP_KEY`，KV 缓存 30 天；`?nocache=1` 只绕过读取    |
 | `GET /api/city/map/upload-url?adcode=`        | backend/ | R2 预签名 PUT 地址，键 `img/site/map/<adcode>.svg`                                      |
 | `PUT /api/city`                               | backend/ | 写 KV `city:maps`（只存 `{ name, adcode }`）                                            |
+| `GET /api/status`                             | backend/ | 状态页一次性数据：`{ city, devices, music }`；设备只含白名单应用，窗口标题不出接口 |
+| `POST /api/status-neko/status/v1`             | backend/ | Status Neko 客户端上传（`X-Auth-Token` 用 `AUTH_KEY`）；merge / overwrite，D1 保留 7 天 |
+| `GET /api/apps`                               | backend/ | 管理端：7 天观测应用 + 白名单 + 别名 + 时长（`X-Auth-Key`）                          |
+| `PUT /api/apps`                               | backend/ | body `{ app, alias?, enabled? }`，写白名单 / 别名（`X-Auth-Key`）                     |
+| `DELETE /api/apps?app=`                       | backend/ | 移出白名单（`X-Auth-Key`）                                                             |
 | `/api/ask-box`、`/api/r2/*`、`/api/turnstile` | backend/ | 经 `fetchApi`（前缀 `/api`）调用                                                        |
 | `PUT /api/ask-box/admin/:id/answer`           | backend/ | body `{ answer }`                                                                       |
 | `GET /api/r2/list?prefix=&delimiter=`         | backend/ | `{ prefix, folders, files, truncated }`，根固定 `static/`                               |
@@ -289,6 +300,6 @@ bun scripts/upload-blog-og.ts           # 上传（--dry-run 只打印键）
 
 - **`app/data/`**: `useAppConfig()` 数据的唯一来源，`app.config.ts` 只做组合。`profile.json` · `links.json` · `nav.ts`（`NavEntry`）· `timeline.ts`（`TimelineEntry`）· `devices.json`（页面直接 import）· `adminNav.ts`。纯数据用 `.json`，需类型用 `.ts`。类型属于数据层，别反向依赖 `app/composables/`。
 - **`app.config.ts`**: 派生 `aboutNav = nav.filter(onAbout)`。`nav` 顺序即展示顺序；`shortTitleKey` 缺省回退 `titleKey`；`useNav()` / `useAboutNav()` 解析为 `ResolvedNavEntry`。`timeline` 条目可带 `link` 与 `tag`，`/trans` 按 `tag === '性别认同'` 过滤同一份数据。
-- **城市地图与天气**: `GET /api/city` 读 KV `city:maps`，缺失回退杭州 `330100`；`map` 指向 R2 静态 SVG。出图在管理端浏览器（`/admin?tab=city` 动态 `import('@kuriyona/amap-box')`），Worker 只做代理、签发上传地址、写 KV。首页城市 chips 用 `resident` + `current`（同城时合并为一个 chip），`/status` 所在地卡片复用 `current`（均 `useCity()`），预渲染阶段无数据；边界缓存是 `boundaryCache.ts`（IndexedDB）。`weather`：`cityCenter()` 取高德中心点（KV 30 天）→ QWeather（KV 30 分钟，按 adcode 分键）。详见 `backend/docs/city-map.md`。
+- **城市地图与天气**: `GET /api/city` 读 KV `city:maps`，缺失回退杭州 `330100`；`map` 指向 R2 静态 SVG。出图在管理端浏览器（`/admin?tab=city` 动态 `import('@kuriyona/amap-box')`），Worker 只做代理、签发上传地址、写 KV。首页城市 chips 用 `resident` + `current`（同城时合并为一个 chip）；`/status` 通过 `/api/status` 的 `city` 字段一次取回（`loadCityPayload` 与 `/api/city` 共用），预渲染阶段无数据；边界缓存是 `boundaryCache.ts`（IndexedDB）。`weather`：`cityCenter()` 取高德中心点（KV 30 天）→ QWeather（KV 30 分钟，按 adcode 分键）。详见 `backend/docs/city-map.md`。
 - **缓存清除（Cloudflare）**: `/admin?tab=cache` → `router/cache.ts` 两个端点（需 `X-Auth-Key`）。token 只存 Worker（Zone:Read + Cache Purge）。返回 200 只代表请求被收下，是否清掉看 `CF-Cache-Status`。详见 `backend/docs/cache-purge.md`。
 - **管理页**: 单路由 `/admin`，`?tab=` 切换（KeepAlive + ClientOnly），侧栏/顶部菜单共用 `layouts/admin.vue`。预渲染只保留默认语言，`prerender.ignore` 排除 `/en|/ja|/zh-Hant/admin`。失败文案统一经 `adminErrorText` / `adminErrorMessage`。

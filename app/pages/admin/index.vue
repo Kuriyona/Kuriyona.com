@@ -11,6 +11,7 @@ const tabs = {
   city: defineAsyncComponent(() => import('~/components/admin/AdminCity.vue')),
   cache: defineAsyncComponent(() => import('~/components/admin/AdminCache.vue')),
   music: defineAsyncComponent(() => import('~/components/admin/AdminMusic.vue')),
+  'status-neko': defineAsyncComponent(() => import('~/components/admin/AdminStatusNeko.vue')),
 };
 
 const route = useRoute();
