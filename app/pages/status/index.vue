@@ -86,11 +86,7 @@ const devices = computed(() =>
         </h2>
         <span class="text-sm text-(--color-text-3)">{{ $t('status.health.desc') }}</span>
       </div>
-      <KCard class="items-center gap-2 py-10 text-center text-(--color-text-3)">
-        <KIcon name="material-symbols:heart-minus" class="text-3xl" />
-        <p class="font-bold text-(--color-text-2)">{{ $t('status.health.unavailable') }}</p>
-        <p class="text-sm">{{ $t('status.health.unavailable-desc') }}</p>
-      </KCard>
+      <HealthPanel />
     </section>
   </AppPage>
 </template>

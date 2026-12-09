@@ -157,8 +157,6 @@
   "status.health.stage.rem": "レム睡眠",
   "status.health.steps": "歩数",
   "status.health.title": "健康データ",
-  "status.health.unavailable": "健康データは一時的に利用できません",
-  "status.health.unavailable-desc": "収集は停止中です。再開後にここへ表示されます。",
   "status.health.unit.bpm": "bpm",
   "status.health.unit.hour": "時間",
   "status.health.unit.kcal": "kcal",

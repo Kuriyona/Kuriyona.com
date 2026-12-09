@@ -157,8 +157,6 @@
   "status.health.stage.rem": "REM",
   "status.health.steps": "Steps",
   "status.health.title": "Health data",
-  "status.health.unavailable": "Health data is temporarily unavailable",
-  "status.health.unavailable-desc": "Collection is paused; it will return here once resumed.",
   "status.health.unit.bpm": "bpm",
   "status.health.unit.hour": "h",
   "status.health.unit.kcal": "kcal",

@@ -14,7 +14,6 @@ export interface NavEntry {
 
 /**
  * 状态页：false 时导航不露出 `/status`，页面直接 404，也不预渲染。
- * 停用健康数据时只保留后端的 `HEALTH_ENABLED = false`；状态页本身仍展示其他板块。
  */
 export const statusPageEnabled = true;
 

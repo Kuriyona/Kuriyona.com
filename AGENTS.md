@@ -90,7 +90,7 @@ Kuriyona.com/
 │   │   ├── sidebar/            SidebarClock · ClockDial · SidebarNav
 │   │   ├── admin/              AdminHome · AdminR2 · AdminAskBox · AdminCity · AdminCache · AdminMusic · AdminStatusNeko（按 `?tab=` 异步加载，KeepAlive）
 │   │   ├── timeline/           TimelineList（/timeline 与 /trans 共用）
-│   │   └── status/             StatusDeviceWindows/Android（设备卡片）· StatusResourceRings（CPU/内存/GPU 三个独立小圆环）· StatusScreenTimeBars（7 天屏幕时间）· StatusAppList（白名单应用最近使用时间）· StatusMusic（当前媒体）· LocationPanel（当前所在地与实时天气）· HealthPanel/HealthRings/SleepChart/HealthChart（健康板块暂时停用，保留）
+│   │   └── status/             StatusDeviceWindows/Android（设备卡片）· StatusResourceRings（CPU/内存/GPU 三个独立小圆环）· StatusScreenTimeBars（7 天屏幕时间）· StatusAppList（白名单应用最近使用时间）· StatusMusic（当前媒体）· LocationPanel（当前所在地与实时天气）· HealthPanel/HealthRings/SleepChart/HealthChart（健康数据面板）
 │   ├── composables/            自动导入：useSearch · useToast · useNav/useAboutNav · useCity · useStatusNeko · useMusic · useHealth · useCodeCopy · useHeadingAnchor · useTimelineLink · useSurfaceLevel · usePageScrollLock · useCloudflareStatus · useAppBar
 │   ├── layouts/                default.vue · admin.vue（宽屏左侧 sticky 竖导航 / 窄屏顶部 KSelect，切 `/admin?tab=`）
 │   ├── pages/                  index · trans · devices · blog/{index,[slug]} · timeline · status · friends-and-links · ask-box/{index,ask} · admin/index（单路由，`?tab=`）
@@ -165,7 +165,7 @@ Kuriyona.com/
 | `StatusAppList` | `status/` | 白名单应用列表：按最近使用时间倒序，当前应用置顶并显示相对时间 |
 | `StatusMusic` | `status/` | 当前媒体播放状态（`/api/status` 的 `music`） |
 | `LocationPanel` | `status/`   | 当前所在地（`/api/status` 的 `city.current`）：城市地图 + 实时天气详情 |
-| `HealthPanel`     | `status/`   | 健康板块暂时停用；保留原实现，恢复时接回 `/api/health` |
+| `HealthPanel`     | `status/`   | 健康数据面板（`/api/health`）：步数 / 活动消耗 / 睡眠三环、步数与心率图表、睡眠阶段图例 |
 | `HealthRings`     | `status/`   | 三环进度面板（内睡眠 / 中活动 / 外步数）：主题色填充，悬浮显示 tooltip |
 | `SleepChart`      | `status/`   | 睡眠图表：日视图为阶段时间轴（底部时间刻度），周视图为每日堆叠柱（右侧时间轴），悬浮显示 tooltip |
 | `HealthChart`     | `status/`   | 折线 / 柱状图表：心率（小时、天每半小时、周每天）、步数（周每天），悬浮显示圆点、竖线与 tooltip |
@@ -180,7 +180,7 @@ Kuriyona.com/
 | `/blog`                     | `pages/blog/index.vue`              | 文章列表（按语言过滤；语言标签是 button，不切换站点语言，不产生可爬的 `?lang` 链接）               |
 | `/blog/:slug`               | `pages/blog/[slug].vue`             | 文章详情（多语言、顶栏标题、目录、阅读进度；`?lang=` 只切正文版本）                                |
 | `/timeline`                 | `pages/timeline/index.vue`          | 时间线（倒序，可选 link 跳转）                                                                     |
-| `/status`                   | `pages/status/index.vue`            | 个人状态：所在地（`/api/status` 的 `city`）、Status Neko 设备（Windows 占用小圆环与白名单应用排名 / Android 电量、网络、7 天屏幕时间）、当前媒体；健康板块显示「暂时不可用」占位 |
+| `/status`                   | `pages/status/index.vue`            | 个人状态：所在地（`/api/status` 的 `city`）、Status Neko 设备（Windows 占用小圆环与白名单应用排名 / Android 电量、网络、7 天屏幕时间）、当前媒体、健康数据（`/api/health` 的步数 / 活动消耗 / 心率 / 睡眠） |
 | `/friends-and-links`        | `pages/friends-and-links/index.vue` | 友链页                                                                                             |
 | `/ask-box` · `/ask-box/ask` | `pages/ask-box/*`                   | 提问箱列表 · 提交提问（Turnstile）                                                                 |
 | `/admin`                    | `pages/admin/index.vue`             | 单路由（`?tab=` 切七个功能，KeepAlive + ClientOnly）；只预渲染默认语言，带语言前缀直接 404         |
@@ -193,8 +193,8 @@ Kuriyona.com/
 | --------------------------------------------- | -------- | --------------------------------------------------------------------------------------- |
 | `GET /api/articles`                           | server/  | 文章元信息列表（无 content）                                                            |
 | `GET /api/articles/:slug`                     | server/  | 指定文章（所有语言版本）                                                                |
-| `GET /api/health`                             | backend/ | **暂时禁用**（`backend/index.ts` 的 `HEALTH_ENABLED=false`，路由不注册即 404）；恢复后：`{ days: [{ date, data }] }`，默认最近 7 天（`?days=` 1–31），读 KV `health:<date>`；旧单键 `health` 作回退 |
-| `POST /api/health`                            | backend/ | **暂时禁用**（同上）；恢复后需 `X-Auth-Key`：请求体按样本自身时间（`steps`/`active_calories` 取 `start_time`、`heart_rate` 取 `time`、`sleep` 取 `session_end_time`，其余落到 `date`/`timestamp` 那天）拆到各 UTC 日期后增量合并（采样按时间键去重），`?mode=replace` 按日期整日覆盖；KV 保留 8 天（读取 7 天 + 时区余量，写入设 TTL + 清理旧键），窗口外的日期跳过，全部超出返回 400 |
+| `GET /api/health`                             | backend/ | `{ days: [{ date, data }] }`，默认最近 7 天（`?days=` 1–31），读 KV `health:<date>`；旧单键 `health` 作回退 |
+| `POST /api/health`                            | backend/ | 需 `X-Auth-Key`：请求体按样本自身时间（`steps`/`active_calories` 取 `start_time`、`heart_rate` 取 `time`、`sleep` 取 `session_end_time`，其余落到 `date`/`timestamp` 那天）拆到各 UTC 日期后增量合并（采样按时间键去重），`?mode=replace` 按日期整日覆盖；KV 保留 8 天（读取 7 天 + 时区余量，写入设 TTL + 清理旧键），窗口外的日期跳过，全部超出返回 400 |
 | `GET /api/city`                               | backend/ | `{ resident, current }`（含 name/adcode/map/weather，天气按各自 adcode 查，相同则复用），读 KV `city:maps`，缺失回退杭州 |
 | `GET /api/city/amap?<参数>`                   | backend/ | 高德代理（需 `X-Auth-Key`）：注入 `AMAP_KEY`，KV 缓存 30 天；`?nocache=1` 只绕过读取    |
 | `GET /api/city/map/upload-url?adcode=`        | backend/ | R2 预签名 PUT 地址，键 `img/site/map/<adcode>.svg`                                      |

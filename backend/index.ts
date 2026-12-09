@@ -61,6 +61,8 @@ const api = new Hono<{ Bindings: Env }>()
   .delete('/ask-box/admin/:id', requireAuthKey, deleteAsk)
   .put('/ask-box/admin/:id/public/:isPublic', requireAuthKey, setAskPublic)
   .put('/ask-box/admin/:id/answer', requireAuthKey, answerAsk)
+  .get('/health', getHealth)
+  .post('/health', requireAuthKey, putHealth)
   .get('/city', getCity)
   .get('/city/amap', requireAuthKey, amapProxy)
   .get('/city/map/upload-url', requireAuthKey, cityMapUploadUrl)
@@ -77,10 +79,6 @@ const api = new Hono<{ Bindings: Env }>()
   .get('/r2/upload-signed-url', requireAuthKey, signedUrl)
   .get('/cache/zones', requireAuthKey, listZones)
   .post('/cache/purge', requireAuthKey, purgeCache);
-
-/** 健康数据接口暂时停用（与前端 `/status` 同步）；恢复时置 true。 */
-const HEALTH_ENABLED = false;
-if (HEALTH_ENABLED) api.get('/health', getHealth).post('/health', requireAuthKey, putHealth);
 
 const text: Handler<{ Bindings: Env }> = (c) => c.text('This API site of Kuriyona.com');
 
