@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Status Neko 图标">
+  <rect width="1024" height="1024" fill="#ffffff"/>
+  <path d="M110 780 L215 395 L505 700 Z" fill="#000000"/>
+  <path d="M185 710 L243 499 L402 666 Z" fill="#ffffff"/>
+  <path d="M914 780 L809 395 L519 700 Z" fill="#000000"/>
+  <path d="M839 710 L781 499 L622 666 Z" fill="#ffffff"/>
+  <circle cx="512" cy="1280" r="680" fill="#000000"/>
+  <circle cx="352" cy="850" r="70" fill="#ffffff"/>
+  <circle cx="672" cy="850" r="70" fill="#ffffff"/>
+</svg>

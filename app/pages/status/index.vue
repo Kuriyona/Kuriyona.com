@@ -6,8 +6,10 @@ if (!statusPageEnabled) throw createError({ statusCode: 404, statusMessage: 'Not
 useSeoMeta({ title: $t('status.title') });
 
 const { data: snapshot, now } = useStatusNeko();
+const { data: health } = useHealth();
 
 const ready = computed(() => snapshot.value !== null);
+const hints = computed(() => statusHints(snapshot.value, health.value, now.value));
 const city = computed(() => snapshot.value?.city.current ?? null);
 const devices = computed(() =>
   [...(snapshot.value?.devices ?? [])].sort((a, b) => {
@@ -22,6 +24,8 @@ const devices = computed(() =>
   <AppPage>
     <h1 class="hidden">{{ $t('status.title') }}</h1>
     <p class="text-(--color-text-2)">{{ $t('status.desc') }}</p>
+
+    <StatusHints v-if="hints.length" :hints="hints" />
 
     <section class="flex flex-col gap-4">
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
