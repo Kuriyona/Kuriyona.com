@@ -47,18 +47,24 @@ const emptyBucket = (date: string): DayBucket => ({
   activeCalories: [],
 });
 
-/** 最近 7 个本地日期（升序，今天是最后一项） */
-const weekDates = computed(() => {
+/** 相对今天的本地日期 `YYYY-MM-DD`（-1 为昨天） */
+const dateOffset = (offset: number) => {
   const today = new Date();
-  return Array.from({ length: WEEK_DAYS }, (_, index) => {
-    const date = new Date(
-      today.getFullYear(),
-      today.getMonth(),
-      today.getDate() - (WEEK_DAYS - 1 - index),
-    );
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  });
-});
+  const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+/** 最近 count 个本地日期（升序，今天是最后一项） */
+const recentDates = (count: number) =>
+  Array.from({ length: count }, (_, index) => dateOffset(index - (count - 1)));
+
+const weekDates = computed(() => recentDates(WEEK_DAYS));
+
+/**
+ * 睡眠按 `session_end_time` 归日：今天还没睡时展示昨天、周图也以昨天收尾，
+ * 因此日桶比展示窗口多取一天（今天往前数第 8 天）。
+ */
+const bucketDates = computed(() => recentDates(WEEK_DAYS + 1));
 
 /** 同一份数据可能被重复上报（按天增量上传），按内容去重后再归入当天 */
 const uniqueBy = <T>(items: T[], key: (item: T) => string) => {
@@ -92,7 +98,7 @@ const stepRecords = computed(() =>
 
 const dayBuckets = computed(() => {
   const buckets = new Map<string, DayBucket>();
-  for (const date of weekDates.value) buckets.set(date, emptyBucket(date));
+  for (const date of bucketDates.value) buckets.set(date, emptyBucket(date));
 
   const sleep = dedupeSleepSessions(snapshots.value.flatMap((snapshot) => snapshot.sleep ?? []));
   const activeCalories = uniqueBy(
@@ -160,6 +166,15 @@ const displayDay = computed(() => [...weekDays.value].reverse().find((day) => da
 const bucket = computed(() => displayDay.value?.bucket ?? emptyBucket(''));
 const hasAnyData = computed(() => displayDay.value !== null);
 
+/** 今天已有睡眠记录则展示今天，否则固定回退到昨天 */
+const sleepDates = computed(() =>
+  (weekDays.value.at(-1)?.bucket.sleep.length ?? 0) > 0
+    ? weekDates.value
+    : bucketDates.value.slice(0, WEEK_DAYS),
+);
+const sleepAnchorDate = computed(() => sleepDates.value.at(-1) ?? '');
+const sleepBucket = computed(() => dayBuckets.value.get(sleepAnchorDate.value) ?? emptyBucket(''));
+
 const activeCalories = computed(() => {
   const entries = withoutOverlap(bucket.value.activeCalories);
   return entries.length ? entries.reduce((sum, entry) => sum + entry.calories, 0) : null;
@@ -170,7 +185,7 @@ const daySteps = computed(() =>
 );
 
 const sleepSessions = computed(() =>
-  [...bucket.value.sleep].sort(
+  [...sleepBucket.value.sleep].sort(
     (a, b) => Date.parse(a.session_end_time) - Date.parse(b.session_end_time),
   ),
 );
@@ -289,9 +304,10 @@ const sleepSegments = computed(() =>
   }),
 );
 
-/** 周视图：最近 7 天各阶段总时长（秒） */
+/** 周视图：以睡眠日收尾的最近 7 天各阶段总时长（秒） */
 const sleepWeek = computed(() =>
-  weekDays.value.map(({ date, bucket: dayBucket }) => {
+  sleepDates.value.map((date) => {
+    const dayBucket = dayBuckets.value.get(date) ?? emptyBucket(date);
     const totals: Record<StageKey, number> = { awake: 0, light: 0, deep: 0, rem: 0 };
     for (const session of dayBucket.sleep) {
       for (const stage of session.stages ?? []) {
@@ -321,7 +337,7 @@ const sleepHasData = computed(() =>
 );
 
 const sleepDateLabel = computed(() => {
-  const date = displayDay.value?.date;
+  const date = sleepAnchorDate.value;
   if (!date) return '';
   return new Intl.DateTimeFormat(locale.value, { month: 'long', day: 'numeric' }).format(
     new Date(`${date}T00:00:00`),
