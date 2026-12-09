@@ -39,7 +39,7 @@ const api = new Hono<{ Bindings: Env }>()
   })
   .get('/', (c) => c.text('This API site of Kuriyona.com'))
   .get('/turnstile', async (c) => {
-    const ok = await verifyTurnstile(c.env, c.req.query('token') ?? '');
+    const ok = await verifyTurnstile(c.env, c.req.query('token') ?? '', c.req.url);
     if (!ok) return c.json(null);
     const token = await sign(
       { pass: true, exp: Math.floor(Date.now() / 1000) + 7200 },

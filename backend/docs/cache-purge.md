@@ -3,7 +3,7 @@
 ## 现状（结论先行）
 
 - 管理页 `/admin/cache`（`app/pages/admin/cache.vue`）：选域名 → 选清除方式（URL / 主机名 / 标签 / 前缀）→ 填条目 → 清除；最近清除的记录存在本机 localStorage，点一下可以填回输入框。
-- Worker 只做两件薄事（`backend/src/router/cache.ts`）：列 token 可见的 zone、把清除请求转发给 Cloudflare。**token 只存在 Worker 侧**（`CF_API_TOKEN`，浏览器拿不到），所以前端不直连 Cloudflare API。
+- Worker 只做两件薄事（`backend/src/router/cache.ts`）：列 token 可见的 zone、把清除请求转发给 Cloudflare。**token 只存在 Worker 侧**（`CLOUDFLARE_CACHE_TOKEN`，浏览器拿不到），所以前端不直连 Cloudflare API。
 - 起因：地图 SVG 换新后边缘缓存最长 24 小时才自然过期（对象带 `cache-control: max-age=86400`），需要能在管理面板里手动清。
 
 ## 需要的 API Token 权限
@@ -22,10 +22,10 @@
 写入方式（生产）：
 
 ```bash
-printf '%s' '<token>' | pnpm exec wrangler secret put CF_API_TOKEN
+printf '%s' '<token>' | pnpm exec wrangler secret put CLOUDFLARE_CACHE_TOKEN
 ```
 
-本地开发放进根 `.dev.vars` 的 `CF_API_TOKEN=`（见 `.dev.vars.example`）。
+本地开发放进根 `.dev.vars` 的 `CLOUDFLARE_CACHE_TOKEN=`（见 `.dev.vars.example`）。
 
 ## 端点
 

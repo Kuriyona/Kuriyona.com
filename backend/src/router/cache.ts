@@ -5,7 +5,7 @@ type H = Handler<{ Bindings: Env }>;
 
 // ── Cloudflare 缓存清除（管理端）──
 // Worker 只做两件薄事：列 token 可见的 zone（域名下拉），以及把清除请求转发给 Cloudflare。
-// token 走 `CF_API_TOKEN`，只存在 Worker 侧（浏览器拿不到，见 backend/docs/cache-purge.md）。
+// token 走 `CLOUDFLARE_CACHE_TOKEN`，只存在 Worker 侧（浏览器拿不到，见 backend/docs/cache-purge.md）。
 const CF_API = 'https://api.cloudflare.com/client/v4';
 
 // 单次请求上限：Free/Pro/Business 都是 100 条操作（Cloudflare「Purge cache · 可用性与限制」）
@@ -37,7 +37,7 @@ interface CfEnvelope<T> {
 }
 
 const missingToken = (c: Context) =>
-  c.json({ message: '[config] 缺少必需的环境变量: CF_API_TOKEN' }, 500);
+  c.json({ message: '[config] 缺少必需的环境变量: CLOUDFLARE_CACHE_TOKEN' }, 500);
 
 const cfErrors = (errors: CfError[] | undefined, fallback: string) =>
   errors?.length ? errors.map((e) => `${e.message}（${e.code}）`).join('；') : fallback;
@@ -106,7 +106,7 @@ const parseTargets = (input: unknown, type: PurgeType) => {
 
 /** 列出 token 能看到的 zone（管理页域名下拉）；最多翻 5 页（250 个） */
 export const listZones: H = async (c) => {
-  const token = c.env.CF_API_TOKEN;
+  const token = c.env.CLOUDFLARE_CACHE_TOKEN;
   if (!token) return missingToken(c);
 
   const zones: { id: string; name: string; status?: string; plan?: string }[] = [];
@@ -132,7 +132,7 @@ export const listZones: H = async (c) => {
 
 /** 清除缓存：`{ zone, type, targets[] }` → `POST /zones/{id}/purge_cache` */
 export const purgeCache: H = async (c) => {
-  const token = c.env.CF_API_TOKEN;
+  const token = c.env.CLOUDFLARE_CACHE_TOKEN;
   if (!token) return missingToken(c);
 
   let body: { zone?: unknown; type?: unknown; targets?: unknown };

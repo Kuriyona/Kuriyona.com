@@ -34,7 +34,7 @@
 
 | 项       | 值                                                                                                                |
 | -------- | ----------------------------------------------------------------------------------------------------------------- |
-| 桶       | `kuriyona-r2`（`BUCKET_NAME`）                                                                                    |
+| 桶       | `kuriyona-r2`（`CLOUDFLARE_R2_BUCKET_NAME`）                                                                                    |
 | 对象键   | `img/site/map/<adcode>.svg` —— **注意不在 `static/` 前缀下**，所以 `/admin/r2` 的浏览根（固定 `static/`）看不到它 |
 | 公开地址 | `https://r2.kuriyona.com/img/site/map/330100.svg`                                                                 |
 | 当前产物 | 杭州，约 316 KB，`viewBox 0 0 1048 1048`                                                                          |
@@ -83,14 +83,14 @@ AMAP_KEY=<key> pnpm dlx @kuriyona/amap-box@0.4.0 杭州 \
   --out .cache/map --cache .cache/map-cache
 # 产物：.cache/map/杭州市-330100-u1d0.svg
 
-# 上传（Bun 自动读根目录 .env 里的 ENDPOINT / ACCESS_KEY_ID / SECRET_ACCESS_KEY / BUCKET_NAME）
+# 上传（Bun 自动读根目录 .env 里的 CLOUDFLARE_R2_ACCESS_KEY_ID / CLOUDFLARE_R2_BUCKET_NAME / CLOUDFLARE_R2_ENDPOINT / CLOUDFLARE_R2_SECRET_ACCESS_KEY）
 bun - <<'EOF'
 import { S3Client } from 'bun';
 const s3 = new S3Client({
-  endpoint: process.env.ENDPOINT,
-  accessKeyId: process.env.ACCESS_KEY_ID!,
-  secretAccessKey: process.env.SECRET_ACCESS_KEY!,
-  bucket: process.env.BUCKET_NAME!,
+  endpoint: process.env.CLOUDFLARE_R2_ENDPOINT,
+  accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID!,
+  secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY!,
+  bucket: process.env.CLOUDFLARE_R2_BUCKET_NAME!,
 });
 await s3.file('img/site/map/330100.svg').write(Bun.file('.cache/map/杭州市-330100-u1d0.svg'));
 console.log('uploaded');

@@ -17,11 +17,11 @@ pnpm add -g portless            # 本地 HTTPS 域名映射，见 §5；首次�
 后端从 `c.env` 读取环境变量。本地开发由根目录 `.dev.vars` 提供：
 
 ```bash
-cp backend/.env .dev.vars
-# 删除 .dev.vars 里的 DATABASE_URL 与 PORT 行（Workers 不需要）
+cp .dev.vars.example .dev.vars
+# 填写留空的密钥（AMAP_KEY / CLOUDFLARE_CACHE_TOKEN / CLOUDFLARE_TURNSTILE_SECRET_KEY / QWEATHER_API_KEY）
 ```
 
-必需键（缺任一项 API 请求返回 500）：`JWT_SECRET`、`AUTH_KEY`、`TURNSTILE_SECRET_KEY`、`ENDPOINT`、`ACCESS_KEY_ID`、`SECRET_ACCESS_KEY`、`BUCKET_NAME`。可选：`TURNSTILE_DEV_SECRET_KEY`（本地覆盖 Turnstile 密钥，生产不要设置）、`WEATHER_API_KEY`、`AMAP_KEY`（出图边界 + 常住城市天气中心点）、`CF_API_TOKEN`（管理端清缓存 `/api/cache/*`，需要 `Zone:Read` + `Cache Purge` 权限，见 `docs/cache-purge.md`）。
+必需键（缺任一项 API 请求返回 500）：`AUTH_KEY`、`CLOUDFLARE_R2_ACCESS_KEY_ID`、`CLOUDFLARE_R2_BUCKET_NAME`、`CLOUDFLARE_R2_ENDPOINT`、`CLOUDFLARE_R2_SECRET_ACCESS_KEY`、`CLOUDFLARE_TURNSTILE_SECRET_KEY`、`JWT_SECRET`。可选：`AMAP_KEY`（出图边界 + 常住城市天气中心点）、`CLOUDFLARE_CACHE_TOKEN`（管理端清缓存 `/api/cache/*`，需要 `Zone:Read` + `Cache Purge` 权限，见 `docs/cache-purge.md`）、`CLOUDFLARE_TURNSTILE_DEV_SECRET_KEY`（覆盖 Turnstile 密钥，生产不要设置；本地访问 `localhost` / `*.localhost` 时未设置会自动用 Cloudflare 测试 secret `1x0000000000000000000000000000000AA`，即 Always passes）、`QWEATHER_API_KEY`。
 
 键名清单见根目录 `.dev.vars.example`。
 

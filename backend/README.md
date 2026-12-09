@@ -39,7 +39,7 @@ Kuriyona 个人站点的 API 服务。基于 [Cloudflare Workers](https://worker
 见 [docs/development.md](./docs/development.md)。要点：
 
 ```bash
-cp backend/.env .dev.vars       # 在仓库根（去掉 DATABASE_URL / PORT）
+cp .dev.vars.example .dev.vars  # 在仓库根，然后填写空值
 pnpm api:d1:migrate:local       # 本地 D1 建表
 pnpm api:dev                    # portless alias + wrangler dev（默认监听局域网；在仓库根执行）
 ```
@@ -48,7 +48,7 @@ pnpm api:dev                    # portless alias + wrangler dev（默认监听�
 
 ## 环境变量
 
-从 `c.env` 读取，缺任一必需项则每个请求返回 500（`[config] 缺少必需的环境变量: <KEY>`）。必需 7 项：`JWT_SECRET`、`AUTH_KEY`、`TURNSTILE_SECRET_KEY`、`ENDPOINT`、`ACCESS_KEY_ID`、`SECRET_ACCESS_KEY`、`BUCKET_NAME`。完整说明见 [docs/deployment.md](./docs/deployment.md)。
+从 `c.env` 读取，缺任一必需项则每个请求返回 500（`[config] 缺少必需的环境变量: <KEY>`）。必需 7 项：`AUTH_KEY`、`CLOUDFLARE_R2_ACCESS_KEY_ID`、`CLOUDFLARE_R2_BUCKET_NAME`、`CLOUDFLARE_R2_ENDPOINT`、`CLOUDFLARE_R2_SECRET_ACCESS_KEY`、`CLOUDFLARE_TURNSTILE_SECRET_KEY`、`JWT_SECRET`。完整说明见 [docs/deployment.md](./docs/deployment.md)。
 
 ## 常用命令
 

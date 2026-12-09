@@ -6,7 +6,7 @@
  * `.cache/og/<slug>/<lang>.jpg` → `img/site/og/<slug>/<lang>.jpg`（博客详情页）
  *
  * 用法：`bun scripts/upload-blog-og.ts [--dry-run]`
- * 需要根目录 `.env`（Bun 自动加载）里的 ENDPOINT / ACCESS_KEY_ID / SECRET_ACCESS_KEY / BUCKET_NAME。
+ * 需要根目录 `.env`（Bun 自动加载）里的 CLOUDFLARE_R2_ACCESS_KEY_ID / CLOUDFLARE_R2_BUCKET_NAME / CLOUDFLARE_R2_ENDPOINT / CLOUDFLARE_R2_SECRET_ACCESS_KEY。
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -24,10 +24,10 @@ if (!(await fs.exists(OG_DIR))) {
 }
 
 const s3 = new S3Client({
-  endpoint: process.env.ENDPOINT,
-  accessKeyId: process.env.ACCESS_KEY_ID!,
-  secretAccessKey: process.env.SECRET_ACCESS_KEY!,
-  bucket: process.env.BUCKET_NAME!,
+  endpoint: process.env.CLOUDFLARE_R2_ENDPOINT,
+  accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID!,
+  secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY!,
+  bucket: process.env.CLOUDFLARE_R2_BUCKET_NAME!,
 });
 
 let uploaded = 0;

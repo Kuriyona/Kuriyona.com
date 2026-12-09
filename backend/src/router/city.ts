@@ -53,12 +53,12 @@ const writeWeatherCache = async (env: Env, adcode: string, data: unknown) => {
 const updateWeather = async (env: Env, city: CityRef): Promise<unknown> => {
   const cached = await readWeatherCache(env, city.adcode);
   if (cached?.fresh) return cached.data;
-  if (!env.WEATHER_API_KEY) return cached?.data ?? {};
+  if (!env.QWEATHER_API_KEY) return cached?.data ?? {};
 
   const location = (await cityCenter(env, city.adcode)) ?? FALLBACK_WEATHER_LOCATION;
   try {
     const res = await fetch(`${weatherHost}/v7/weather/now?location=${location}`, {
-      headers: { 'X-QW-Api-Key': env.WEATHER_API_KEY },
+      headers: { 'X-QW-Api-Key': env.QWEATHER_API_KEY },
     });
     if (!res.ok) return cached?.data ?? {};
     const data: unknown = await res.json();

@@ -199,7 +199,7 @@ Kuriyona.com/
 | `GET /api/music/playlist`                     | backend/ | `{ tracks: [{ id, name, artists[], coverUrl, duration }] }`；KV 6h + 浏览器 1h；播放地址前端直连网易 outer |
 | `GET /api/music/lyric?id=`                    | backend/ | `{ lines: [{ time, text, translation? }] }`；KV 永久缓存，响应 `immutable`；缺 `id` 返回 400 |
 | `POST /api/music/cache/purge`                 | backend/ | body `{ target: 'playlist'\|'lyric' }` → 删对应 KV                                    |
-| `GET /api/cache/zones`                        | backend/ | 列出 `CF_API_TOKEN` 可见的 zone                                                         |
+| `GET /api/cache/zones`                        | backend/ | 列出 `CLOUDFLARE_CACHE_TOKEN` 可见的 zone                                                         |
 | `POST /api/cache/purge`                       | backend/ | body `{ zone, type, targets[] }` → `purge_cache`；单次上限 100 条                       |
 
 ## Search (PageFind)
@@ -243,7 +243,7 @@ bun scripts/upload-blog-og.ts           # 上传（--dry-run 只打印键）
 - **Compile-time globals**: `GIT_HASH` / `BUILD_TIME` 在 `nuxt.config.ts` `define`（`vite-env.d.ts` 声明）。
 - **`dist/` 会被 dev 启动清空**: `nitro.output.publicDir = 'dist'`（同时是 wrangler `assets.directory` 与 SSG 输出），别放需跨 dev 重启保留的产物；PageFind 索引因此落 `.cache/pagefind`。
 - **404 页（`app/error.vue`）**: 替换 app.vue 独立渲染，字体 link、`<html lang>`、`noindex`、`SearchModal` 与 `Ctrl+K` 都要自己挂。页内跳转必须 `clearError({ redirect })`。`not_found_handling: "404-page"`，请求路径只能客户端从 `window.location` 读；文案 key `not-found.*`，标题取 `global.not-found`。
-- **Env vars**: Worker 从 `c.env` 读，每请求校验必需项。本地模板 `.dev.vars.example`（复制为 `.dev.vars`），生产 `wrangler secret put`。必需 7 项：`JWT_SECRET`、`AUTH_KEY`、`TURNSTILE_SECRET_KEY`、`ENDPOINT`、`ACCESS_KEY_ID`、`SECRET_ACCESS_KEY`、`BUCKET_NAME`（`DB`/`STATUS_KV` 由 binding 提供）。可选：`AMAP_KEY`、`CF_API_TOKEN`（需 Zone:Read + Cache Purge）。
+- **Env vars**: Worker 从 `c.env` 读，每请求校验必需项。本地模板 `.dev.vars.example`（复制为 `.dev.vars`），生产 `wrangler secret put`。必需 7 项：`AUTH_KEY`、`CLOUDFLARE_R2_ACCESS_KEY_ID`、`CLOUDFLARE_R2_BUCKET_NAME`、`CLOUDFLARE_R2_ENDPOINT`、`CLOUDFLARE_R2_SECRET_ACCESS_KEY`、`CLOUDFLARE_TURNSTILE_SECRET_KEY`、`JWT_SECRET`（`DB`/`STATUS_KV` 由 binding 提供）。可选：`AMAP_KEY`、`CLOUDFLARE_CACHE_TOKEN`（需 Zone:Read + Cache Purge）、`CLOUDFLARE_TURNSTILE_DEV_SECRET_KEY`（仅本地覆盖，本机域名未设时自动用 Always passes 测试 secret）。
 - **API client**: `app/utils/api.ts` 导出 ky 的 `fetchApi`，注入 `X-Auth-Key`（`localStorage.API_KEY`）。开发 host `https://kuriyona-api.localhost/api`，生产同源 `/api`。
 - **Admin auth**: `useStorage('API_KEY')`，每请求现读。必须用 `X-Auth-Key`，不能用 `Authorization`（JWT 通道）。
 - **本地开发（portless）**: `pnpm dev` 由 portless 托管（`https://kuriyona.localhost`）。`pnpm api:dev` 先用 `portless alias kuriyona-api 62802` 注册静态路由（`https://kuriyona-api.localhost`），再起 `wrangler dev --ip 0.0.0.0 --port 62802`——后端不经 portless，不触发其参数/LAN 判定；默认对局域网开放（纯 HTTP，key/JWT 明文，仅限可信网络）。首次 `portless trust`；代理默认 443（需 sudo，否则 `portless proxy start --port 1355 --https`）。别名要等代理运行（`pnpm dev`）后才可访问，`portless clean` 后需重跑 `api:dev`。不经 portless：`pnpm dev:plain`（3000）/ `pnpm api:run`（62802）/ `PORTLESS=0 pnpm dev`。
