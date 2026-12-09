@@ -25,10 +25,7 @@ const circumference = 2 * Math.PI * RADIUS;
 
 <template>
   <div class="flex flex-row flex-wrap justify-center gap-4 md:flex-col md:justify-start md:gap-3">
-    <div
-      v-for="ring in rings"
-      :key="ring.key"
-      class="flex flex-col items-center gap-1 md:flex-row md:gap-3">
+    <div v-for="ring in rings" :key="ring.key" class="flex flex-col items-center gap-1">
       <div class="relative size-16 shrink-0">
         <svg viewBox="0 0 64 64" class="size-full" aria-hidden="true">
           <g transform="rotate(-90 32 32)">

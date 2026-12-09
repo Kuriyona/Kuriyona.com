@@ -6,7 +6,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <ul class="flex flex-col gap-3">
+  <ul class="flex max-h-56 flex-col gap-3 overflow-y-auto pr-1">
     <li
       v-for="app in props.apps"
       :key="app.raw"

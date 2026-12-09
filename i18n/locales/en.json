@@ -110,7 +110,6 @@
   "sidebar.nav": "Navigation",
   "status.desc": "Slices of my life and body data",
   "status.device.android": "Android device",
-  "status.device.battery": "Battery",
   "status.device.charging": "Charging",
   "status.device.cpu": "CPU",
   "status.device.desc": "Live reports from Status Neko",

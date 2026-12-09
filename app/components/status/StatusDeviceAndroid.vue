@@ -58,50 +58,53 @@ const circumference = 2 * Math.PI * RADIUS;
 
     <div
       class="flex flex-col gap-5 md:grid md:grid-cols-[auto_minmax(0,1fr)] md:items-start md:gap-6">
-      <div class="flex flex-row items-center gap-4 md:flex-col md:items-center md:gap-3">
-        <div class="relative size-20 shrink-0">
-          <svg viewBox="0 0 80 80" class="size-full" aria-hidden="true">
-            <g transform="rotate(-90 40 40)">
-              <circle
-                cx="40"
-                cy="40"
-                :r="RADIUS"
-                fill="none"
-                stroke="var(--color-line-strong)"
-                stroke-width="7" />
-              <circle
-                v-if="progress > 0"
-                cx="40"
-                cy="40"
-                :r="RADIUS"
-                fill="none"
-                stroke="var(--color-theme)"
-                stroke-linecap="round"
-                stroke-width="7"
-                :stroke-dasharray="circumference"
-                :stroke-dashoffset="circumference * (1 - progress)" />
-            </g>
-          </svg>
-          <div class="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
-            <KIcon
-              v-if="battery?.charging"
-              name="material-symbols:bolt"
-              class="text-sm text-(--color-theme)" />
-            <span class="font-monos text-base font-bold tabular-nums">
-              {{ percent === null ? '--' : `${percent}%` }}
-            </span>
-            <span class="text-[10px] text-(--color-text-3)">{{ t('status.device.battery') }}</span>
+      <div class="flex flex-row items-center justify-center gap-3 md:flex-col md:gap-3">
+        <div class="flex flex-col items-center gap-3">
+          <div class="relative size-20 shrink-0">
+            <svg viewBox="0 0 80 80" class="size-full" aria-hidden="true">
+              <g transform="rotate(-90 40 40)">
+                <circle
+                  cx="40"
+                  cy="40"
+                  :r="RADIUS"
+                  fill="none"
+                  stroke="var(--color-line-strong)"
+                  stroke-width="7" />
+                <circle
+                  v-if="progress > 0"
+                  cx="40"
+                  cy="40"
+                  :r="RADIUS"
+                  fill="none"
+                  stroke="var(--color-theme)"
+                  stroke-linecap="round"
+                  stroke-width="7"
+                  :stroke-dasharray="circumference"
+                  :stroke-dashoffset="circumference * (1 - progress)" />
+              </g>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+              <KIcon
+                v-if="battery?.charging"
+                name="material-symbols:bolt"
+                class="text-sm text-(--color-theme)" />
+              <span class="font-monos text-base font-bold tabular-nums">
+                {{ percent === null ? '--' : `${percent}%` }}
+              </span>
+            </div>
           </div>
-        </div>
 
-        <div class="flex min-w-0 flex-col gap-2">
-          <div class="flex items-center gap-2">
-            <KIcon :name="networkIcon" class="text-lg text-(--color-text-3)" />
-            <span class="text-sm">{{ networkLabel }}</span>
-          </div>
           <p v-if="battery?.charging" class="text-xs text-(--color-theme)">
             {{ t('status.device.charging') }}
           </p>
+        </div>
+
+        <KDivider vertical class="md:hidden" />
+        <KDivider class="hidden md:block" />
+
+        <div class="flex items-center gap-2">
+          <KIcon :name="networkIcon" class="text-lg text-(--color-text-3)" />
+          <span class="text-sm">{{ networkLabel }}</span>
         </div>
       </div>
 

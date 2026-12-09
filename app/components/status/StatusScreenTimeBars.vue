@@ -5,8 +5,7 @@ const props = defineProps<{ items: StatusScreenUsage[] }>();
 
 const max = computed(() => Math.max(1, ...props.items.map((item) => item.screenOnSec)));
 const height = (value: number) => `${Math.max(2, (value / max.value) * 100)}%`;
-const hours = (value: number) =>
-  value < 3600 ? `${Math.round(value / 60)}m` : `${Math.round(value / 3600)}h`;
+const hours = (value: number) => `${(value / 3600).toFixed(1)}h`;
 </script>
 
 <template>

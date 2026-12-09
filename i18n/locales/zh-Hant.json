@@ -110,7 +110,6 @@
   "sidebar.nav": "導航",
   "status.desc": "我的生活切片與身體資料",
   "status.device.android": "Android 裝置",
-  "status.device.battery": "電量",
   "status.device.charging": "充電中",
   "status.device.cpu": "CPU",
   "status.device.desc": "Status Neko 的即時上報",
