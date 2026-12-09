@@ -23,7 +23,7 @@ const SUPPORTED_SCHEMA: Record<string, number> = {
   'windows-laptop': 2,
   android: 1,
 };
-const WINDOWS_ONLINE_MS = 90_000;
+const WINDOWS_ONLINE_MS = 150_000;
 const ANDROID_ONLINE_MS = 45 * 60_000;
 const DEVICE_RETENTION_DAYS = 30;
 const PRUNE_MARKER = 'cache:status-neko:prune';
@@ -517,7 +517,8 @@ export const uploadStatus: H = async (c) => {
     const custom = typeof body.customName === 'string' ? body.customName.trim() : '';
     row.custom_name = custom.length > 0 ? custom : null;
   }
-  row.last_seen_at = Math.max(existing?.last_seen_at ?? 0, sentAt);
+  // 在线判定用服务端收到请求的时间，客户端 sentAt 只参与数据合并，避免设备时钟偏差
+  row.last_seen_at = Math.max(existing?.last_seen_at ?? 0, now);
 
   if (payload.battery && sentAt >= (row.battery_at ?? Number.NEGATIVE_INFINITY)) {
     row.battery_percent = payload.battery.percent;

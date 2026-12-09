@@ -1,8 +1,8 @@
 import type { StatusSnapshot } from '@/types/status-neko';
 
-/** Windows 90 秒；Android 最短 15 分钟一传，给 45 分钟窗口 */
+/** Windows 150 秒（比 60 秒上传 + 60 秒轮询留余量）；Android 最短 15 分钟一传，给 45 分钟窗口 */
 export const isDeviceOnline = (platform: string, lastSeenAt: string, now = Date.now()) => {
-  const threshold = platform.startsWith('windows') ? 90_000 : 45 * 60_000;
+  const threshold = platform.startsWith('windows') ? 150_000 : 45 * 60_000;
   return now - Date.parse(lastSeenAt) <= threshold;
 };
 
