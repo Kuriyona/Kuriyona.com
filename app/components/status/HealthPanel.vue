@@ -278,12 +278,20 @@ const sleepLegendEntries = computed(() =>
       }))
     : sleepStageLegend.value.map((entry) => ({ ...entry, seconds: null })),
 );
-const sleepTotal = computed(() => {
-  const seconds = sleepStages.value
+/** 非清醒阶段的睡眠时长（秒）；没有明细时返回 null */
+const sleepSeconds = (sessions: HealthSleep[]) => {
+  const seconds = sessions
+    .flatMap((session) => session.stages ?? [])
     .filter((stage) => stageKeyOf(stage.stage) !== 'awake')
     .reduce((sum, stage) => sum + stage.duration_seconds, 0);
   return seconds || null;
-});
+};
+
+/** 睡眠卡片用：今天没有睡眠记录时回退到昨天的时长 */
+const sleepTotal = computed(() => sleepSeconds(sleepSessions.value));
+
+/** 三环与步数 / 活动消耗同属一个展示日，不跟随睡眠卡片的回退 */
+const bucketSleepTotal = computed(() => sleepSeconds(bucket.value.sleep));
 
 type SleepMode = 'day' | 'week';
 
@@ -525,7 +533,7 @@ const weekday = (date: string) =>
   <div class="flex flex-col gap-4">
     <div v-if="hasAnyData" class="flex gap-3 max-sm:flex-col">
       <KCard class="flex-1">
-        <HealthRings :steps="daySteps" :calories="activeCalories" :sleep="sleepTotal" />
+        <HealthRings :steps="daySteps" :calories="activeCalories" :sleep="bucketSleepTotal" />
       </KCard>
 
       <KCard class="flex flex-1 flex-col gap-4">
