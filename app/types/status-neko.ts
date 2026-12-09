@@ -22,20 +22,19 @@ export interface StatusResource {
   at: string;
 }
 
-/** 只含白名单应用；`current` 由「最近闭合区间」推断 */
+/** 只含白名单应用；`current` 由「最近使用时间」推断 */
 export interface StatusAppUsage {
   name: string;
   raw: string;
   current: boolean;
-  sec24h: number;
-  sec7d: number;
+  lastUsedAt: string;
 }
 
 export interface StatusDevice {
   /** `windows-desktop` / `windows-laptop` / `android` */
   platform: string;
-  /** 客户端自定义名；为空时前端按平台显示通用名称 */
-  name: string | null;
+  /** `customName`，为空时回退 `deviceName` */
+  name: string;
   online: boolean;
   lastSeenAt: string;
   battery: StatusBattery | null;
@@ -69,7 +68,5 @@ export interface StatusAppAdmin {
   display: string;
   alias: string | null;
   enabled: boolean;
-  sec24h: number;
-  sec7d: number;
-  lastEndedAt: string | null;
+  lastUsedAt: string | null;
 }

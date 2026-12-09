@@ -90,7 +90,7 @@ Kuriyona.com/
 │   │   ├── sidebar/            SidebarClock · ClockDial · SidebarNav
 │   │   ├── admin/              AdminHome · AdminR2 · AdminAskBox · AdminCity · AdminCache · AdminMusic · AdminStatusNeko（按 `?tab=` 异步加载，KeepAlive）
 │   │   ├── timeline/           TimelineList（/timeline 与 /trans 共用）
-│   │   └── status/             StatusDeviceWindows/Android（设备卡片）· StatusResourceRings（CPU/内存/GPU 三个独立小圆环）· StatusScreenTimeBars（7 天屏幕时间）· StatusAppUsageBars（24h/7d 堆叠柱）· StatusMusic（当前媒体）· LocationPanel（当前所在地与实时天气）· HealthPanel/HealthRings/SleepChart/HealthChart（健康板块暂时停用，保留）
+│   │   └── status/             StatusDeviceWindows/Android（设备卡片）· StatusResourceRings（CPU/内存/GPU 三个独立小圆环）· StatusScreenTimeBars（7 天屏幕时间）· StatusAppList（白名单应用最近使用时间）· StatusMusic（当前媒体）· LocationPanel（当前所在地与实时天气）· HealthPanel/HealthRings/SleepChart/HealthChart（健康板块暂时停用，保留）
 │   ├── composables/            自动导入：useSearch · useToast · useNav/useAboutNav · useCity · useStatusNeko · useMusic · useHealth · useCodeCopy · useHeadingAnchor · useTimelineLink · useSurfaceLevel · usePageScrollLock · useCloudflareStatus · useAppBar
 │   ├── layouts/                default.vue · admin.vue（宽屏左侧 sticky 竖导航 / 窄屏顶部 KSelect，切 `/admin?tab=`）
 │   ├── pages/                  index · trans · devices · blog/{index,[slug]} · timeline · status · friends-and-links · ask-box/{index,ask} · admin/index（单路由，`?tab=`）
@@ -162,7 +162,7 @@ Kuriyona.com/
 | `StatusDeviceAndroid` | `status/` | Android 设备卡片：环形电量、网络、最近 7 天屏幕时间、更新时间 |
 | `StatusResourceRings` | `status/` | CPU / 内存 / GPU 三个独立小圆环（宽屏纵向、窄屏横向） |
 | `StatusScreenTimeBars` | `status/` | 最近 7 天屏幕时间柱状图（每项悬浮显示日期与时长） |
-| `StatusAppUsageBars` | `status/` | 应用排名横柱：深色 24 小时、浅色 7 天，当前应用置顶 |
+| `StatusAppList` | `status/` | 白名单应用列表：按最近使用时间倒序，当前应用置顶并显示相对时间 |
 | `StatusMusic` | `status/` | 当前媒体播放状态（`/api/status` 的 `music`） |
 | `LocationPanel` | `status/`   | 当前所在地（`/api/status` 的 `city.current`）：城市地图 + 实时天气详情 |
 | `HealthPanel`     | `status/`   | 健康板块暂时停用；保留原实现，恢复时接回 `/api/health` |

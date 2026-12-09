@@ -133,7 +133,7 @@
   "status.device.title": "Devices",
   "status.device.updated": "Updated {time}",
   "status.device.usage.current": "In use",
-  "status.device.usage.desc": "Dark 24 hours · light 7 days",
+  "status.device.usage.desc": "Sorted by last used",
   "status.device.usage.empty": "No whitelisted app usage yet",
   "status.device.usage.title": "App usage",
   "status.device.windows": "Windows device",

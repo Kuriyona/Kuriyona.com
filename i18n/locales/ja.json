@@ -133,7 +133,7 @@
   "status.device.title": "デバイス",
   "status.device.updated": "{time}更新",
   "status.device.usage.current": "使用中",
-  "status.device.usage.desc": "濃色 24 時間 · 淡色 7 日間",
+  "status.device.usage.desc": "最終使用順",
   "status.device.usage.empty": "ホワイトリストアプリの使用データはまだありません",
   "status.device.usage.title": "アプリ使用状況",
   "status.device.windows": "Windows デバイス",

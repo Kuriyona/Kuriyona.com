@@ -14,9 +14,15 @@ const DAY = 86_400_000;
 /** 7 天保留 + 1 天时区余量 */
 const RETENTION_DAYS = 8;
 const MAX_BODY = 256 * 1024;
-const MAX_FOREGROUND = 1000;
+const MAX_APPS = 1000;
 const MAX_SCREEN = 7;
 const APP_LIMIT = 8;
+/** Android 载荷 schemaVersion 1，桌面端 2；更高版本拒绝 */
+const SUPPORTED_SCHEMA: Record<string, number> = {
+  'windows-desktop': 2,
+  'windows-laptop': 2,
+  android: 1,
+};
 const WINDOWS_ONLINE_MS = 90_000;
 const ANDROID_ONLINE_MS = 45 * 60_000;
 const DEVICE_RETENTION_DAYS = 30;
@@ -115,11 +121,9 @@ interface Resource {
   at: number;
 }
 
-interface Foreground {
+interface AppUsage {
   app: string;
-  title: string;
-  startedAt: number;
-  endedAt: number;
+  lastUsedAt: number;
 }
 
 interface NormalizedPayload {
@@ -128,12 +132,12 @@ interface NormalizedPayload {
   screenUsage?: ScreenUsage[] | null;
   media?: Media | null;
   resource?: Resource;
-  foreground?: Foreground[];
+  apps?: AppUsage[];
 }
 
 /**
  * 校验 payload。`undefined` 表示字段未出现（保留旧值），`null` 表示显式清空。
- * 所有时间必须带时区；`sentAt` 与采样时间允许 ±24 小时偏差，前台区间允许回溯到保留窗口。
+ * 所有时间必须带时区；`sentAt` 与采样时间允许 ±24 小时偏差，应用最后使用时间允许回溯到保留窗口。
  */
 const parsePayload = (
   platform: string,
@@ -252,39 +256,29 @@ const parsePayload = (
       };
     }
 
-    if ('foreground' in payload) {
-      const list = payload.foreground;
-      if (!Array.isArray(list) || list.length > MAX_FOREGROUND) {
-        return {
-          ok: false,
-          message: `payload.foreground must contain at most ${MAX_FOREGROUND} items`,
-        };
+    if ('apps' in payload) {
+      const apps = payload.apps;
+      if (!isPlainObject(apps)) {
+        return { ok: false, message: 'payload.apps must be an object' };
       }
-      const items: Foreground[] = [];
-      for (const item of list) {
-        if (
-          !isPlainObject(item) ||
-          !isText(item.app) ||
-          item.app.length === 0 ||
-          !isText(item.title) ||
-          !isTime(item.startedAt) ||
-          !isTime(item.endedAt)
-        ) {
-          return { ok: false, message: 'payload.foreground item is invalid' };
-        }
-        const startedAt = Date.parse(item.startedAt);
-        const endedAt = Date.parse(item.endedAt);
-        if (startedAt > endedAt) {
-          return { ok: false, message: 'payload.foreground item ends before it starts' };
-        }
-        if (endedAt > now + DAY) {
-          return { ok: false, message: 'payload.foreground item is in the future' };
-        }
-        // 超出保留窗口的旧区间直接忽略，避免覆盖上传因本地窗口更长而整包被拒
-        if (endedAt <= now - RETENTION_DAYS * DAY) continue;
-        items.push({ app: item.app, title: item.title, startedAt, endedAt });
+      const entries = Object.entries(apps);
+      if (entries.length > MAX_APPS) {
+        return { ok: false, message: `payload.apps must contain at most ${MAX_APPS} items` };
       }
-      out.foreground = items;
+      const items: AppUsage[] = [];
+      for (const [app, value] of entries) {
+        if (app.length === 0 || !isText(app) || !isTime(value)) {
+          return { ok: false, message: 'payload.apps item is invalid' };
+        }
+        const lastUsedAt = Date.parse(value);
+        if (lastUsedAt > now + DAY) {
+          return { ok: false, message: 'payload.apps item is in the future' };
+        }
+        // 超出保留窗口的旧记录直接丢弃，避免长期不用的应用占满设备列表
+        if (lastUsedAt < now - RETENTION_DAYS * DAY) continue;
+        items.push({ app, lastUsedAt });
+      }
+      out.apps = items;
     }
   }
 
@@ -397,29 +391,16 @@ const chunk = <T>(items: T[], size: number) => {
   return out;
 };
 
-const foregroundStatements = (
-  db: D1Database,
-  rows: Foreground[],
-  platform: string,
-  device: string,
-) =>
-  chunk(rows, 16).map((part) => {
-    const placeholders = part.map(() => '(?, ?, ?, ?, ?, ?)').join(', ');
-    const binds = part.flatMap((item) => [
-      platform,
-      device,
-      item.app,
-      item.startedAt,
-      item.endedAt,
-      item.title,
-    ]);
+const appStatements = (db: D1Database, rows: AppUsage[], platform: string, device: string) =>
+  chunk(rows, 20).map((part) => {
+    const placeholders = part.map(() => '(?, ?, ?, ?)').join(', ');
+    const binds = part.flatMap((item) => [platform, device, item.app, item.lastUsedAt]);
     return db
       .prepare(
-        `INSERT INTO status_foreground (platform, device_name, app, started_at, ended_at, title)
+        `INSERT INTO status_app_usage (platform, device_name, app, last_used_at)
          VALUES ${placeholders}
-         ON CONFLICT(platform, device_name, app, started_at) DO UPDATE SET
-           ended_at = MAX(status_foreground.ended_at, excluded.ended_at),
-           title = CASE WHEN excluded.title <> '' THEN excluded.title ELSE status_foreground.title END`,
+         ON CONFLICT(platform, device_name, app) DO UPDATE SET
+           last_used_at = MAX(status_app_usage.last_used_at, excluded.last_used_at)`,
       )
       .bind(...binds);
   });
@@ -437,12 +418,12 @@ const screenStatements = (db: D1Database, rows: ScreenUsage[], platform: string,
       .bind(...binds);
   });
 
-/** 清理过期数据：前台区间与屏幕时间保留 7 天，设备 30 天未上报即删。 */
+/** 清理过期数据：应用最后使用与屏幕时间保留 7 天，设备 30 天未上报即删。 */
 export const pruneStatusNeko = async (env: Env, now = Date.now()) => {
   const cutoff = now - RETENTION_DAYS * DAY;
   const dateCutoff = new Date(cutoff).toISOString().slice(0, 10);
   await env.DB.batch([
-    env.DB.prepare('DELETE FROM status_foreground WHERE ended_at < ?').bind(cutoff),
+    env.DB.prepare('DELETE FROM status_app_usage WHERE last_used_at < ?').bind(cutoff),
     env.DB.prepare('DELETE FROM status_screen_usage WHERE date < ?').bind(dateCutoff),
     env.DB.prepare('DELETE FROM status_devices WHERE last_seen_at < ?').bind(
       now - DEVICE_RETENTION_DAYS * DAY,
@@ -478,17 +459,21 @@ export const uploadStatus: H = async (c) => {
   }
   if (!isPlainObject(body)) return fail(400, 'invalid_payload', 'body must be an object');
 
-  if (body.schemaVersion !== 1) {
-    if (typeof body.schemaVersion === 'number' && body.schemaVersion > 1) {
-      return fail(400, 'unsupported_schema', 'schemaVersion is newer than this server');
-    }
-    return fail(400, 'invalid_payload', 'schemaVersion must be 1');
-  }
   if (!isText(body.client) || !isText(body.version)) {
     return fail(400, 'invalid_payload', 'client and version must be strings');
   }
   if (typeof body.platform !== 'string' || !Object.hasOwn(PLATFORMS, body.platform)) {
     return fail(400, 'invalid_payload', 'platform is not supported');
+  }
+  const schema = SUPPORTED_SCHEMA[body.platform]!;
+  if (typeof body.schemaVersion !== 'number' || !Number.isInteger(body.schemaVersion)) {
+    return fail(400, 'invalid_payload', 'schemaVersion must be an integer');
+  }
+  if (body.schemaVersion > schema) {
+    return fail(400, 'unsupported_schema', 'schemaVersion is newer than this server');
+  }
+  if (body.schemaVersion !== schema) {
+    return fail(400, 'invalid_payload', `schemaVersion for ${body.platform} must be ${schema}`);
   }
   if (!isText(body.deviceName) || body.deviceName.length === 0) {
     return fail(400, 'invalid_payload', 'deviceName must be 1–512 characters');
@@ -570,7 +555,7 @@ export const uploadStatus: H = async (c) => {
   if (mode === 'overwrite') {
     statements.push(
       db
-        .prepare('DELETE FROM status_foreground WHERE platform = ? AND device_name = ?')
+        .prepare('DELETE FROM status_app_usage WHERE platform = ? AND device_name = ?')
         .bind(platform, deviceName),
       db
         .prepare('DELETE FROM status_screen_usage WHERE platform = ? AND device_name = ?')
@@ -581,8 +566,8 @@ export const uploadStatus: H = async (c) => {
   if (payload.screenUsage && payload.screenUsage.length > 0) {
     statements.push(...screenStatements(db, payload.screenUsage, platform, deviceName));
   }
-  if (payload.foreground && payload.foreground.length > 0) {
-    statements.push(...foregroundStatements(db, payload.foreground, platform, deviceName));
+  if (payload.apps && payload.apps.length > 0) {
+    statements.push(...appStatements(db, payload.apps, platform, deviceName));
   }
   await db.batch(statements);
   await pruneStatusNeko(c.env, now).catch(() => {});
@@ -594,10 +579,10 @@ export const uploadStatus: H = async (c) => {
       platform,
       deviceName,
       receivedAt: new Date(now).toISOString(),
-      applied: {
-        foreground: payload.foreground?.length ?? 0,
-        screenUsage: payload.screenUsage?.length ?? 0,
-      },
+      applied:
+        platform === 'android'
+          ? { screenUsage: payload.screenUsage?.length ?? 0 }
+          : { apps: payload.apps?.length ?? 0 },
     },
     200,
     { 'cache-control': 'no-store' },
@@ -613,9 +598,7 @@ const displayName = (app: string, alias: string | null) =>
 interface UsageRow {
   app: string;
   alias: string | null;
-  last_ended: number;
-  sec24: number;
-  sec7: number;
+  last_used_at: number;
 }
 
 const deviceApps = async (
@@ -625,39 +608,28 @@ const deviceApps = async (
   now: number,
   online: boolean,
 ) => {
-  const day24 = now - DAY;
   const day7 = now - 7 * DAY;
   const { results } = await env.DB.prepare(
-    `SELECT f.app AS app, a.alias AS alias, MAX(f.ended_at) AS last_ended,
-       SUM(CASE WHEN f.ended_at > ?1 AND f.started_at < ?2
-         THEN MIN(f.ended_at, ?2) - MAX(f.started_at, ?1) ELSE 0 END) AS sec24,
-       SUM(CASE WHEN f.ended_at > ?3 AND f.started_at < ?2
-         THEN MIN(f.ended_at, ?2) - MAX(f.started_at, ?3) ELSE 0 END) AS sec7
-     FROM status_foreground f
-     JOIN status_apps a ON a.app = f.app AND a.enabled = 1
-     WHERE f.platform = ?4 AND f.device_name = ?5 AND f.ended_at > ?3
-     GROUP BY f.app, a.alias`,
+    `SELECT u.app AS app, a.alias AS alias, u.last_used_at AS last_used_at
+     FROM status_app_usage u
+     JOIN status_apps a ON a.app = u.app AND a.enabled = 1
+     WHERE u.platform = ?1 AND u.device_name = ?2 AND u.last_used_at > ?3
+     ORDER BY u.last_used_at DESC
+     LIMIT ?4`,
   )
-    .bind(day24, now, day7, platform, deviceName)
+    .bind(platform, deviceName, day7, APP_LIMIT)
     .all<UsageRow>();
 
-  const current = online
-    ? (results
-        .filter((item) => item.last_ended >= now - WINDOWS_ONLINE_MS)
-        .sort((a, b) => b.last_ended - a.last_ended)[0]?.app ?? null)
-    : null;
+  const newest = results[0];
+  const current =
+    online && newest && newest.last_used_at >= now - WINDOWS_ONLINE_MS ? newest.app : null;
 
-  return results
-    .filter((item) => item.sec7 > 0)
-    .map((item) => ({
-      name: displayName(item.app, item.alias),
-      raw: item.app,
-      current: item.app === current,
-      sec24h: Math.round(item.sec24 / 1000),
-      sec7d: Math.round(item.sec7 / 1000),
-    }))
-    .sort((a, b) => Number(b.current) - Number(a.current) || b.sec7d - a.sec7d)
-    .slice(0, APP_LIMIT);
+  return results.map((item) => ({
+    name: displayName(item.app, item.alias),
+    raw: item.app,
+    current: item.app === current,
+    lastUsedAt: new Date(item.last_used_at).toISOString(),
+  }));
 };
 
 export const getStatus: H = async (c) => {
@@ -693,7 +665,7 @@ export const getStatus: H = async (c) => {
 
         return {
           platform: device.platform,
-          name: device.custom_name,
+          name: device.custom_name || device.device_name,
           online,
           lastSeenAt: new Date(device.last_seen_at).toISOString(),
           battery:
@@ -738,7 +710,7 @@ export const getStatus: H = async (c) => {
     if (!device.media_title || device.media_at === null) continue;
     if (music && Date.parse(music.at) >= device.media_at) continue;
     music = {
-      device: device.custom_name,
+      device: device.custom_name || device.device_name,
       platform: device.platform,
       app: device.media_app ?? '',
       title: device.media_title,
@@ -755,27 +727,19 @@ export const getStatus: H = async (c) => {
 // ── 管理端白名单 ──
 interface AdminUsageRow {
   app: string;
-  last_ended: number;
-  sec24: number;
-  sec7: number;
+  last_used_at: number;
 }
 
 export const getStatusApps: H = async (c) => {
-  const now = Date.now();
-  const day24 = now - DAY;
-  const day7 = now - 7 * DAY;
+  const day7 = Date.now() - 7 * DAY;
   const [{ results: usage }, { results: whitelist }] = await Promise.all([
     c.env.DB.prepare(
-      `SELECT f.app AS app, MAX(f.ended_at) AS last_ended,
-         SUM(CASE WHEN f.ended_at > ?1 AND f.started_at < ?2
-           THEN MIN(f.ended_at, ?2) - MAX(f.started_at, ?1) ELSE 0 END) AS sec24,
-         SUM(CASE WHEN f.ended_at > ?3 AND f.started_at < ?2
-           THEN MIN(f.ended_at, ?2) - MAX(f.started_at, ?3) ELSE 0 END) AS sec7
-       FROM status_foreground f
-       WHERE f.ended_at > ?3
-       GROUP BY f.app`,
+      `SELECT app, MAX(last_used_at) AS last_used_at
+       FROM status_app_usage
+       WHERE last_used_at > ?
+       GROUP BY app`,
     )
-      .bind(day24, now, day7)
+      .bind(day7)
       .all<AdminUsageRow>(),
     c.env.DB.prepare('SELECT app, alias, enabled FROM status_apps').all<{
       app: string;
@@ -792,11 +756,14 @@ export const getStatusApps: H = async (c) => {
       display: string;
       alias: string | null;
       enabled: boolean;
-      sec24h: number;
-      sec7d: number;
-      lastEndedAt: string | null;
+      lastUsedAt: string | null;
     }
   >();
+
+  const lastUsed = (app: string) => {
+    const item = usageMap.get(app);
+    return item ? new Date(item.last_used_at).toISOString() : null;
+  };
 
   for (const item of whitelist) {
     rows.set(item.app, {
@@ -804,11 +771,7 @@ export const getStatusApps: H = async (c) => {
       display: displayName(item.app, item.alias),
       alias: item.alias,
       enabled: item.enabled === 1,
-      sec24h: Math.round((usageMap.get(item.app)?.sec24 ?? 0) / 1000),
-      sec7d: Math.round((usageMap.get(item.app)?.sec7 ?? 0) / 1000),
-      lastEndedAt: usageMap.get(item.app)
-        ? new Date(usageMap.get(item.app)!.last_ended).toISOString()
-        : null,
+      lastUsedAt: lastUsed(item.app),
     });
   }
   for (const item of usage) {
@@ -818,16 +781,16 @@ export const getStatusApps: H = async (c) => {
       display: stripExt(item.app),
       alias: null,
       enabled: false,
-      sec24h: Math.round(item.sec24 / 1000),
-      sec7d: Math.round(item.sec7 / 1000),
-      lastEndedAt: new Date(item.last_ended).toISOString(),
+      lastUsedAt: new Date(item.last_used_at).toISOString(),
     });
   }
 
   return c.json({
     apps: [...rows.values()].sort(
       (a, b) =>
-        Number(b.enabled) - Number(a.enabled) || b.sec7d - a.sec7d || a.app.localeCompare(b.app),
+        Number(b.enabled) - Number(a.enabled) ||
+        (Date.parse(b.lastUsedAt ?? '') || 0) - (Date.parse(a.lastUsedAt ?? '') || 0) ||
+        a.app.localeCompare(b.app),
     ),
   });
 };

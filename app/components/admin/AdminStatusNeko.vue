@@ -21,13 +21,6 @@ watch(
   { immediate: true },
 );
 
-const formatSpan = (seconds: number) => {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.round((seconds % 3600) / 60);
-  if (h > 0) return `${h}h ${m}m`;
-  return m > 0 ? `${m}m` : '<1m';
-};
-
 const save = async (row: StatusAppAdmin, patch: { alias?: string; enabled?: boolean } = {}) => {
   if (busy.value) return;
   busy.value = row.app;
@@ -99,7 +92,8 @@ const remove = async (row: StatusAppAdmin) => {
                 </KBadge>
               </div>
               <span class="font-monos text-xs text-(--color-text-3)">
-                24h {{ formatSpan(row.sec24h) }} · 7d {{ formatSpan(row.sec7d) }}
+                最近使用
+                {{ row.lastUsedAt ? formatRelativeTime(row.lastUsedAt) : '--' }}
               </span>
             </div>
 

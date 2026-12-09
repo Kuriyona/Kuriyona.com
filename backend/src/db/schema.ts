@@ -49,21 +49,19 @@ export const statusDevicesTable = sqliteTable(
   (t) => [primaryKey({ columns: [t.platform, t.deviceName] })],
 );
 
-/** 已闭合的前台区间；按 (设备, 应用, 开始时间) 去重，保留 7 天。 */
-export const statusForegroundTable = sqliteTable(
-  'status_foreground',
+/** 应用最后使用时间；按 (设备, 应用) upsert，保留 7 天。 */
+export const statusAppUsageTable = sqliteTable(
+  'status_app_usage',
   {
     platform: text('platform').notNull(),
     deviceName: text('device_name').notNull(),
     app: text('app').notNull(),
     /** epoch ms */
-    startedAt: integer('started_at').notNull(),
-    endedAt: integer('ended_at').notNull(),
-    title: text('title'),
+    lastUsedAt: integer('last_used_at').notNull(),
   },
   (t) => [
-    primaryKey({ columns: [t.platform, t.deviceName, t.app, t.startedAt] }),
-    index('status_foreground_device_ended').on(t.platform, t.deviceName, t.endedAt),
+    primaryKey({ columns: [t.platform, t.deviceName, t.app] }),
+    index('status_app_usage_device_last_used').on(t.platform, t.deviceName, t.lastUsedAt),
   ],
 );
 

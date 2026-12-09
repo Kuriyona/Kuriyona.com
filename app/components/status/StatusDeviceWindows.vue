@@ -40,7 +40,7 @@ const online = computed(() =>
           <p class="text-sm font-bold">{{ t('status.device.usage.title') }}</p>
           <p class="text-xs text-(--color-text-3)">{{ t('status.device.usage.desc') }}</p>
         </div>
-        <StatusAppUsageBars v-if="device.apps.length" :apps="device.apps" />
+        <StatusAppList v-if="device.apps.length" :apps="device.apps" :now="props.now" />
         <p v-else class="py-6 text-center text-sm text-(--color-text-3)">
           {{ t('status.device.usage.empty') }}
         </p>

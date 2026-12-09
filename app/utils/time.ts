@@ -33,6 +33,6 @@ export const formatDuration = (duration: number) => {
   return dayjs.duration(duration).format('mm:ss');
 };
 
-export const formatRelativeTime = (time: string) => {
-  return dayjs(time).fromNow();
+export const formatRelativeTime = (time: string, from = Date.now()) => {
+  return dayjs(time).from(dayjs(from));
 };

@@ -133,7 +133,7 @@
   "status.device.title": "设备",
   "status.device.updated": "{time}更新",
   "status.device.usage.current": "使用中",
-  "status.device.usage.desc": "深色 24 小时 · 浅色 7 天",
+  "status.device.usage.desc": "按最近使用排序",
   "status.device.usage.empty": "还没有白名单应用的使用数据",
   "status.device.usage.title": "应用使用",
   "status.device.windows": "Windows 设备",
