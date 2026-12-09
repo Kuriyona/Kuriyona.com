@@ -64,6 +64,8 @@ export interface HealthDay {
 
 export interface HealthWeek {
   days: HealthDay[];
+  /** 服务端最近一次成功接收上传的时间（ISO），从未上传时为 null */
+  updatedAt?: string | null;
 }
 
 /** 睡眠阶段：清醒 / 浅睡 / 深睡 / 快速眼动 */

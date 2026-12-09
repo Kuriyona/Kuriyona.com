@@ -86,7 +86,7 @@ const devices = computed(() =>
         </h2>
         <span class="text-sm text-(--color-text-3)">{{ $t('status.health.desc') }}</span>
       </div>
-      <HealthPanel />
+      <HealthPanel :now="now" />
     </section>
   </AppPage>
 </template>

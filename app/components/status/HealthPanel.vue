@@ -10,6 +10,16 @@ import type {
 
 const { data } = useHealth();
 const { locale, t } = useI18n();
+const props = defineProps<{ now?: number }>();
+
+const updatedAt = computed(() => data.value?.updatedAt ?? null);
+const updatedLabel = computed(() =>
+  updatedAt.value
+    ? t('status.health.updated', {
+        time: formatRelativeTime(updatedAt.value, props.now ?? Date.now()),
+      })
+    : '',
+);
 
 const WEEK_DAYS = 7;
 
@@ -531,6 +541,9 @@ const weekday = (date: string) =>
 
 <template>
   <div class="flex flex-col gap-4">
+    <p v-if="updatedLabel" class="text-right text-xs text-(--color-text-3)">
+      {{ updatedLabel }}
+    </p>
     <div v-if="hasAnyData" class="flex gap-3 max-sm:flex-col">
       <KCard class="flex-1">
         <HealthRings :steps="daySteps" :calories="activeCalories" :sleep="bucketSleepTotal" />

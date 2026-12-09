@@ -161,6 +161,7 @@
   "status.health.unit.hour": "h",
   "status.health.unit.kcal": "kcal",
   "status.health.unit.steps": "steps",
+  "status.health.updated": "Updated {time}",
   "status.loading": "Loading…",
   "status.location.desc": "Live weather in my current city",
   "status.location.label.cloud": "Cloud cover",

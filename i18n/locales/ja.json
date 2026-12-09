@@ -161,6 +161,7 @@
   "status.health.unit.hour": "時間",
   "status.health.unit.kcal": "kcal",
   "status.health.unit.steps": "歩",
+  "status.health.updated": "{time}更新",
   "status.loading": "読み込み中…",
   "status.location.desc": "現在地のリアルタイム天気",
   "status.location.label.cloud": "雲量",

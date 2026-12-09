@@ -11,6 +11,8 @@ type Kv = Env['STATUS_KV'];
 // `health` 是最初的单键版本（只存最新一条），保留作读取回退，不再写入。
 const HEALTH_PREFIX = 'health:';
 const HEALTH_LEGACY_KEY = 'health';
+/** 最近一次成功上传的服务端接收时间（ISO 字符串），给状态页显示"更新时间" */
+const HEALTH_META_KEY = 'health:meta';
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DEFAULT_DAYS = 7;
 const MAX_DAYS = 31;
@@ -175,7 +177,7 @@ export const getHealth: H = async (c) => {
   // 升序：最旧的在前，最后一项是今天
   const dates = Array.from({ length: count }, (_, index) => utcDate(index - count + 1));
 
-  const [stored, legacy] = await Promise.all([
+  const [stored, legacy, updatedAt] = await Promise.all([
     Promise.all(
       dates.map(async (date) => {
         const raw = await c.env.STATUS_KV.get(dayKey(date));
@@ -183,6 +185,7 @@ export const getHealth: H = async (c) => {
       }),
     ),
     c.env.STATUS_KV.get(HEALTH_LEGACY_KEY),
+    c.env.STATUS_KV.get(HEALTH_META_KEY),
   ]);
 
   const byDate = new Map(
@@ -211,7 +214,7 @@ export const getHealth: H = async (c) => {
   });
 
   c.header('cache-control', 'public, max-age=60');
-  return c.json({ days });
+  return c.json({ days, updatedAt: updatedAt ?? null });
 };
 
 export const putHealth: H = async (c) => {
@@ -257,6 +260,10 @@ export const putHealth: H = async (c) => {
   if (dates.length === 0) {
     return c.json({ message: 'Date out of retention', dates, skipped: skipped.sort() }, 400);
   }
+
+  await c.env.STATUS_KV.put(HEALTH_META_KEY, new Date().toISOString(), {
+    expirationTtl: RETENTION_DAYS * 86_400,
+  });
 
   try {
     await sweepStale(c.env.STATUS_KV);
