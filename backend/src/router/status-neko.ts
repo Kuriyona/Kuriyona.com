@@ -400,7 +400,8 @@ const appStatements = (db: D1Database, rows: AppUsage[], platform: string, devic
         `INSERT INTO status_app_usage (platform, device_name, app, last_used_at)
          VALUES ${placeholders}
          ON CONFLICT(platform, device_name, app) DO UPDATE SET
-           last_used_at = MAX(status_app_usage.last_used_at, excluded.last_used_at)`,
+           last_used_at = MAX(status_app_usage.last_used_at, excluded.last_used_at)
+         WHERE excluded.last_used_at > status_app_usage.last_used_at`,
       )
       .bind(...binds);
   });
@@ -413,7 +414,8 @@ const screenStatements = (db: D1Database, rows: ScreenUsage[], platform: string,
       .prepare(
         `INSERT INTO status_screen_usage (platform, device_name, date, screen_on_sec)
          VALUES ${placeholders}
-         ON CONFLICT(platform, device_name, date) DO UPDATE SET screen_on_sec = excluded.screen_on_sec`,
+         ON CONFLICT(platform, device_name, date) DO UPDATE SET screen_on_sec = excluded.screen_on_sec
+         WHERE excluded.screen_on_sec <> status_screen_usage.screen_on_sec`,
       )
       .bind(...binds);
   });
@@ -570,7 +572,7 @@ export const uploadStatus: H = async (c) => {
     statements.push(...appStatements(db, payload.apps, platform, deviceName));
   }
   await db.batch(statements);
-  await pruneStatusNeko(c.env, now).catch(() => {});
+  await maybePrune(c.env).catch(() => {});
 
   return c.json(
     {
