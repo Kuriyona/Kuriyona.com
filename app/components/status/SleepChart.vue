@@ -181,7 +181,7 @@ const tipStyle = computed(() => {
   <div ref="chartEl" class="relative" @pointerleave="clearTip">
     <div v-if="mode === 'day'" class="flex flex-col gap-1">
       <div class="flex gap-2">
-        <div class="relative h-40 w-14 shrink-0">
+        <div class="relative h-34 w-14 shrink-0">
           <span
             v-for="(stage, index) in STAGE_ROWS"
             :key="stage"
@@ -191,7 +191,7 @@ const tipStyle = computed(() => {
           </span>
         </div>
 
-        <div class="relative h-40 min-w-0 flex-1">
+        <div class="relative h-34 min-w-0 flex-1">
           <span
             v-for="index in 3"
             :key="`line-${index}`"
@@ -238,7 +238,7 @@ const tipStyle = computed(() => {
 
     <div v-else class="flex flex-col gap-1">
       <div class="flex gap-2">
-        <div class="relative h-40 min-w-0 flex-1">
+        <div class="relative h-34 min-w-0 flex-1">
           <div class="absolute inset-0 flex items-end gap-1">
             <div
               v-for="bar in weekBars"
@@ -264,7 +264,7 @@ const tipStyle = computed(() => {
           </div>
         </div>
 
-        <div class="relative h-40 w-8 shrink-0">
+        <div class="relative h-34 w-8 shrink-0">
           <span
             v-for="tick in weekTicks"
             :key="tick.key"

@@ -545,7 +545,7 @@ const weekday = (date: string) =>
       {{ updatedLabel }}
     </p>
     <div v-if="hasAnyData" class="flex gap-3 max-sm:flex-col">
-      <KCard class="flex-1">
+      <KCard class="flex flex-1 items-center">
         <HealthRings :steps="daySteps" :calories="activeCalories" :sleep="bucketSleepTotal" />
       </KCard>
 
@@ -578,26 +578,30 @@ const weekday = (date: string) =>
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="flex flex-col gap-2">
           <h3 class="text-base font-bold">{{ $t('status.health.heart-rate') }}</h3>
-          <p class="flex items-baseline gap-2">
-            <span class="font-monos text-3xl font-bold">
-              {{ heartStats ? `${heartStats.min}–${heartStats.max}` : '--' }}
-            </span>
-            <span class="text-sm text-(--color-text-3)">{{ $t('status.health.unit.bpm') }}</span>
-          </p>
-          <p v-if="heartStats" class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--color-text-3)">
-            <span>
-              {{ $t('status.health.min') }}
-              <b class="font-monos text-(--color-text-1)">{{ heartStats.min }}</b>
-            </span>
-            <span>
-              {{ $t('status.health.max') }}
-              <b class="font-monos text-(--color-text-1)">{{ heartStats.max }}</b>
-            </span>
-            <span>
-              {{ $t('status.health.avg') }}
-              <b class="font-monos text-(--color-text-1)">{{ heartStats.avg }}</b>
-            </span>
-          </p>
+          <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <p class="flex items-baseline gap-2">
+              <span class="font-monos text-3xl font-bold">
+                {{ heartStats ? `${heartStats.min}–${heartStats.max}` : '--' }}
+              </span>
+              <span class="text-sm text-(--color-text-3)">{{ $t('status.health.unit.bpm') }}</span>
+            </p>
+            <p
+              v-if="heartStats"
+              class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-(--color-text-3)">
+              <span>
+                {{ $t('status.health.min') }}
+                <b class="font-monos text-(--color-text-1)">{{ heartStats.min }}</b>
+              </span>
+              <span>
+                {{ $t('status.health.max') }}
+                <b class="font-monos text-(--color-text-1)">{{ heartStats.max }}</b>
+              </span>
+              <span>
+                {{ $t('status.health.avg') }}
+                <b class="font-monos text-(--color-text-1)">{{ heartStats.avg }}</b>
+              </span>
+            </p>
+          </div>
         </div>
         <div class="flex rounded-lg bg-(--color-surface-inset) p-1" role="group">
           <button

@@ -237,7 +237,7 @@ const tooltipTransform = computed(() => {
 
 <template>
   <div class="flex flex-col gap-1">
-    <div class="flex h-36 gap-2">
+    <div class="flex h-34 gap-2">
       <div
         ref="chartEl"
         class="relative min-w-0 flex-1 touch-pan-y"

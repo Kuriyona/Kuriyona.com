@@ -115,8 +115,8 @@ const tipStyle = computed(() => {
 </script>
 
 <template>
-  <div class="flex flex-col items-center gap-4 max-sm:flex-row max-sm:gap-3">
-    <div ref="wrapperEl" class="relative size-40 shrink-0 max-sm:size-28" @pointerleave="clearTip">
+  <div class="flex w-full items-center gap-4">
+    <div ref="wrapperEl" class="relative size-40 shrink-0" @pointerleave="clearTip">
       <svg viewBox="0 0 200 200" class="size-full" aria-hidden="true">
         <g transform="rotate(-90 100 100)">
           <g
@@ -161,17 +161,18 @@ const tipStyle = computed(() => {
       </KSurface>
     </div>
 
-    <ul class="flex w-full min-w-0 flex-col gap-2">
-      <li
-        v-for="ring in rings"
-        :key="ring.key"
-        class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <span class="font-monos text-xs text-(--color-text-3)">{{ t(ring.labelKey) }}</span>
-        <span class="text-sm text-(--color-text-2)">{{ t(ring.nameKey) }}</span>
-        <span class="font-monos text-base font-bold tabular-nums text-(--color-theme)">
-          {{ ring.display }}
-        </span>
-        <span class="font-monos text-xs text-(--color-text-3)">/ {{ ring.goalLabel }}</span>
+    <ul class="flex min-w-0 flex-1 flex-col gap-2">
+      <li v-for="ring in rings" :key="ring.key" class="flex flex-col gap-0.5">
+        <div class="flex items-baseline gap-2">
+          <span class="font-monos text-xs text-(--color-text-3)">{{ t(ring.labelKey) }}</span>
+          <span class="text-sm text-(--color-text-2)">{{ t(ring.nameKey) }}</span>
+        </div>
+        <div class="text-right whitespace-nowrap">
+          <span class="font-monos text-base font-bold tabular-nums text-(--color-theme)">
+            {{ ring.display }}
+          </span>
+          <span class="font-monos text-xs text-(--color-text-3)">/ {{ ring.goalLabel }}</span>
+        </div>
       </li>
     </ul>
   </div>
