@@ -13,7 +13,6 @@ function openSearch() {
 }
 
 // 窄视口判定（与 Tailwind 的 md = 48rem 对齐）：抽屉里只在窄视口渲染搜索入口。
-// 音乐不放抽屉：<md 没有音乐入口，≥md 走顶栏胶囊 → MusicPanel。
 const narrow = ref(false);
 let narrowQuery: MediaQueryList | null = null;
 function syncNarrow() {
@@ -66,8 +65,7 @@ const localeOptions = computed(() => locales.value.map((l) => ({ value: l.code, 
           <KIconButton icon="material-symbols:close" @click="open = false" />
         </div>
         <!-- <md：顶栏的搜索按钮并入这个「更多」按钮，功能搬进抽屉。
-             ≥md 顶栏自己有搜索入口，抽屉里不再重复。音乐不在抽屉里：<md 没有音乐入口（设计如此），
-             ≥md 走顶栏胶囊 → MusicPanel。 -->
+             ≥md 顶栏自己有搜索入口，抽屉里不再重复。 -->
         <div v-if="narrow" class="flex flex-col gap-2">
           <KDivider :label="$t('global.search')" />
           <button

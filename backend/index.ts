@@ -15,7 +15,6 @@ import {
 import { listZones, purgeCache } from './src/router/cache';
 import { amapProxy, cityMapUploadUrl, getCity, putCity } from './src/router/city';
 import { getHealth, putHealth } from './src/router/health';
-import { getMusicLyric, getMusicPlaylist, purgeMusicCache } from './src/router/music';
 import { listR2, signedUrl } from './src/router/r2';
 import {
   deleteStatusApp,
@@ -72,9 +71,6 @@ const api = new Hono<{ Bindings: Env }>()
   .put('/apps', requireAuthKey, putStatusApp)
   .delete('/apps', requireAuthKey, deleteStatusApp)
   .post('/status-neko/status/v1', uploadStatus)
-  .get('/music/playlist', getMusicPlaylist)
-  .get('/music/lyric', getMusicLyric)
-  .post('/music/cache/purge', requireAuthKey, purgeMusicCache)
   .get('/r2/list', requireAuthKey, listR2)
   .get('/r2/upload-signed-url', requireAuthKey, signedUrl)
   .get('/cache/zones', requireAuthKey, listZones)

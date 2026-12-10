@@ -2,8 +2,6 @@
 import { adminNav } from '~/data/adminNav';
 import { useSearch } from '~/composables/useSearch';
 const menuOpen = ref(false);
-/** 顶栏复合音乐按钮打开的悬浮面板（≥768 的唯一音乐入口；<768 不提供音乐入口） */
-const musicOpen = ref(false);
 
 // 顶栏左侧只渲染面包屑：站名 / 一级 / 二级…（页面正文里不放返回按钮，见 AGENTS.md）。
 // 层级来自路径段（去掉语言前缀），每级文案按 `<各段以 . 连接>.title` 查 i18n：
@@ -61,7 +59,6 @@ watch(
 );
 
 const search = useSearch();
-const { current, playing, toggle } = useMusic();
 
 onMounted(() => {
   hydrated.value = true;
@@ -131,40 +128,12 @@ onMounted(() => {
             </div>
             <KDivider vertical class="sidebar:hidden" />
           </template>
-          <!-- 搜索在 <md 收进 AppMenu（同一个「更多」按钮），见 AppMenu.vue 的 narrow 区块；
-               音乐 <md 不提供入口（设计如此），只剩本胶囊这一条路。
+          <!-- 搜索在 <md 收进 AppMenu（同一个「更多」按钮），见 AppMenu.vue 的 narrow 区块。
                插槽/页面级按钮（文章目录）不合并，窄屏照旧单独显示。 -->
           <KIconButton
             icon="material-symbols:search"
             class="max-md:hidden"
             @click="search.toggle()" />
-          <!-- 复合音乐按钮：整体是一个胶囊，右端嵌一个更小的播放/暂停子按钮。
-               点胶囊其他区域（含左端乐符）= 打开悬浮音乐面板；点子按钮 = 播放/暂停。
-               ≥768 一直显示（边栏不放播放器，这里是 <768 以上唯一音乐入口）；<768 直接隐藏（max-md:hidden）。
-               h-9（36px，border-box）= 两侧 KButton 的高度（p-2 + text-lg 图标 18px + 边框），
-               不写死的话内容高度（size-6 子按钮 24px）撑出来只有 30px，会比左右两个按钮矮一截。
-               pr-1.25（5px）= 内高 34 − 子按钮 24 = 上下各 5px，加边框后四周到子按钮都是 6px
-               （左侧还有 gap-1.5 = 6px），子按钮才是正中的，不然右边只有 3px 会显偏。 -->
-          <div
-            class="k-interactive relative flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-(--color-control-border) bg-(--color-control-bg) pr-1.25 pl-2.5 text-(--color-text-1) max-md:hidden">
-            <!-- 铺满整块的点击层（同时也是键盘入口）；子按钮叠在它上面，点到子按钮不会穿透到这里 -->
-            <button
-              type="button"
-              class="absolute inset-0 rounded-full"
-              :aria-label="$t('music.open-panel')"
-              @click="musicOpen = true" />
-            <KIcon name="material-symbols:music-note" class="pointer-events-none text-lg" />
-            <button
-              type="button"
-              class="relative grid size-6 shrink-0 place-items-center rounded-full bg-[var(--color-theme)]/20 text-(--color-theme) disabled:opacity-50"
-              :aria-label="playing ? $t('music.pause') : $t('music.play')"
-              :disabled="!current"
-              @click="toggle">
-              <KIcon
-                :name="playing ? 'material-symbols:pause' : 'material-symbols:play-arrow'"
-                class="text-base" />
-            </button>
-          </div>
           <!-- 「更多」按钮只画菜单图标：语言切换在抽屉里（进抽屉后再选），不在按钮上预告 -->
           <KButton round :aria-label="$t('global.more')" @click="menuOpen = true">
             <KIcon name="material-symbols:menu" class="text-lg" />
@@ -175,7 +144,6 @@ onMounted(() => {
     <div class="app-bar-sidebar-mirror hidden sidebar:block" aria-hidden="true" />
   </div>
   <AppMenu v-model="menuOpen" />
-  <MusicPanel v-model="musicOpen" />
   <SearchModal />
 </template>
 

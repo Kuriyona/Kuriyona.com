@@ -85,18 +85,18 @@ Kuriyona.com/
 │   ├── assets/images/          独立图片（`import` 得 URL，如 Status Neko 头像）
 │   ├── components/             自动导入，按用途分目录（组件名只取文件名）
 │   │   ├── ui/                 通用原语：K* 全部
-│   │   ├── layout/             AppPage · AppBar · AppMenu · AppFooter · AppBackground · SearchModal · MusicPanel · MusicControls · ToastHost
+│   │   ├── layout/             AppPage · AppBar · AppMenu · AppFooter · AppBackground · SearchModal · ToastHost
 │   │   ├── blog/               BlogToc
 │   │   ├── home/               CardContact · CardGames
 │   │   ├── sidebar/            SidebarClock · ClockDial · SidebarNav
-│   │   ├── admin/              AdminHome · AdminR2 · AdminAskBox · AdminCity · AdminCache · AdminMusic · AdminStatusNeko（按 `?tab=` 异步加载，KeepAlive）
+│   │   ├── admin/              AdminHome · AdminR2 · AdminAskBox · AdminCity · AdminCache · AdminStatusNeko（按 `?tab=` 异步加载，KeepAlive）
 │   │   ├── timeline/           TimelineList（/timeline 与 /trans 共用）
 │   │   └── status/             StatusHints（按设备 / 天气 / 睡眠推测的句子）· StatusDeviceWindows/Android（设备卡片）· StatusResourceRings（CPU/内存/GPU 三个独立小圆环）· StatusScreenTimeBars（7 天屏幕时间）· StatusAppList（白名单应用最近使用时间）· StatusMusic（当前媒体）· LocationPanel（当前所在地与实时天气）· HealthPanel/SleepChart/HealthChart（健康数据面板）
-│   ├── composables/            自动导入：useSearch · useToast · useNav/useAboutNav · useCity · useStatusNeko · useStatusHints · useMusic · useHealth · useCodeCopy · useHeadingAnchor · useTimelineLink · useSurfaceLevel · usePageScrollLock · useCloudflareStatus · useAppBar
+│   ├── composables/            自动导入：useSearch · useToast · useNav/useAboutNav · useCity · useStatusNeko · useStatusHints · useHealth · useCodeCopy · useHeadingAnchor · useTimelineLink · useSurfaceLevel · usePageScrollLock · useCloudflareStatus · useAppBar
 │   ├── layouts/                default.vue · admin.vue（宽屏左侧 sticky 竖导航 / 窄屏顶部 KSelect，切 `/admin?tab=`）
 │   ├── pages/                  index · trans · devices · blog/{index,[slug]} · timeline · status · friends-and-links · ask-box/{index,ask} · admin/index（单路由，`?tab=`）
 │   ├── stores/main.ts          Pinia：JWT（Turnstile 验证后存）
-│   ├── types/                  客户端共享类型（显式 import）：city.ts · music.ts · health.ts · cloudflare.ts · status-neko.ts
+│   ├── types/                  客户端共享类型（显式 import）：city.ts · health.ts · cloudflare.ts · status-neko.ts
 │   ├── utils/                  自动导入：api.ts · time.ts · sleep.ts · greet.ts · boundaryCache.ts · adminError.ts · aiReview.ts · pagefind.ts · icons.gen.ts（生成，勿手改）· weatherIcon.ts · highlightMotion.ts · fontLinks.ts
 │   ├── content/blog/<lang>/    博客 Markdown 源（zh-Hans/zh-Hant/en/ja）
 │   └── data/                   profile.json · links.json · nav.ts · timeline.ts · devices.json · adminNav.ts
@@ -104,7 +104,7 @@ Kuriyona.com/
 ├── scripts/                    generate-icons.ts · generate-blog-og.ts · upload-blog-og.ts · download-fonts.ts · generate-zh-hant.ts · sort-i18n.ts · check-contrast.ts · check-blog-dates.ts · tsconfig.json
 ├── backend/                    后端子包（自带 lockfile）：Cloudflare Workers + Hono + D1
 │   ├── index.ts                Worker 入口（fetch 挂 /api/*，scheduled 每小时清理过期数据）
-│   ├── src/                    env.ts · city-map.ts · amap.ts · db/schema.ts · plugin/auth.ts · router/{ask-box,r2,city,health,cache,music,status-neko} · utils.ts
+│   ├── src/                    env.ts · city-map.ts · amap.ts · db/schema.ts · plugin/auth.ts · router/{ask-box,r2,city,health,cache,status-neko} · utils.ts
 │   ├── drizzle/                SQLite 迁移
 │   └── docs/                   development / deployment / city-map / cache-purge
 ├── i18n/locales/               zh-Hans.json（默认）/ zh-Hant.json / en.json / ja.json
@@ -145,12 +145,10 @@ Kuriyona.com/
 | 组件              | 目录        | 用途                                                     |
 | ----------------- | ----------- | -------------------------------------------------------- |
 | `AppPage`         | `layout/`   | 页面容器 + 右侧边栏（`hero` 开关，`sidebar` 插槽）       |
-| `AppBar`          | `layout/`   | 固定顶栏：面包屑 + 大字标题 + 搜索 / 音乐胶囊 / 「更多」 |
+| `AppBar`          | `layout/`   | 固定顶栏：面包屑 + 大字标题 + 搜索 / 「更多」 |
 | `AppMenu`         | `layout/`   | 窄屏抽屉：搜索行 + 语言 KSelect + 页面导航 + 关于信息    |
 | `AppBackground`   | `layout/`   | 图标平铺背景 + 跟随光标/触摸的高亮点                     |
 | `SearchModal`     | `layout/`   | 全文搜索浮层（Teleport，`Ctrl+K` / 顶栏按钮）            |
-| `MusicPanel`      | `layout/`   | 音乐悬浮面板（≥768 唯一音乐入口）                        |
-| `MusicControls`   | `layout/`   | 播放器主体，仅由 `MusicPanel` 复用                       |
 | `ToastHost`       | `layout/`   | Toast 宿主                                               |
 | `AppFooter`       | `layout/`   | 页脚（AppPage 正文列底部，admin 布局关闭）：开源信息 · 构建时间 · Cloudflare 节点 · ICP |
 | `BlogToc`         | `blog/`     | 文章目录（内联卡片 / 右侧边栏 / 窄屏面板共用）           |
@@ -208,9 +206,6 @@ Kuriyona.com/
 | `/api/ask-box`、`/api/r2/*`、`/api/turnstile` | backend/ | 经 `fetchApi`（前缀 `/api`）调用                                                        |
 | `PUT /api/ask-box/admin/:id/answer`           | backend/ | body `{ answer }`                                                                       |
 | `GET /api/r2/list?prefix=&delimiter=`         | backend/ | `{ prefix, folders, files, truncated }`，根固定 `static/`                               |
-| `GET /api/music/playlist`                     | backend/ | `{ tracks: [{ id, name, artists[], coverUrl, duration }] }`；KV 6h + 浏览器 1h；播放地址前端直连网易 outer |
-| `GET /api/music/lyric?id=`                    | backend/ | `{ lines: [{ time, text, translation? }] }`；KV 永久缓存，响应 `immutable`；缺 `id` 返回 400 |
-| `POST /api/music/cache/purge`                 | backend/ | body `{ target: 'playlist'\|'lyric' }` → 删对应 KV                                    |
 | `GET /api/cache/zones`                        | backend/ | 列出 `CLOUDFLARE_CACHE_TOKEN` 可见的 zone                                                         |
 | `POST /api/cache/purge`                       | backend/ | body `{ zone, type, targets[] }` → `purge_cache`；单次上限 100 条                       |
 
@@ -280,13 +275,13 @@ bun scripts/upload-blog-og.ts           # 上传（--dry-run 只打印键）
 - **版式宽度**: 正文 `--content-width`（800px）、右侧边栏 `--sidebar-width`（256px），定义在 `base.css`。边栏左侧与正文间距 16px、右侧留白 16px，`sidebar:` 变体在 `main.css` 取 1088px。`sidebar:` 只在 ≥1088px 生效；≥1376px（两侧都能对称留出「边栏 + 左右留白」）时正文绝对居中，1088–1375px 时左侧压缩、正文右移，更窄时整栏隐藏。改宽度令牌必须同步重算断点。`--app-bar-height` 同时用于正文 `mt-`、边栏 sticky `top` 与 `scroll-padding-top`。`AppBar` 复用同一套「左压缩区 + 800 内容列 + 虚拟边栏占位」分区，标题始终与正文列左右对齐。
 - **响应式三档**: 只有三档，分界为 `md`（768px）与 `sidebar:`（1088px）；`sm`/`lg` 只用于正文内部细节。
 
-  | 档   | 视口       | 顶栏                                  | 音乐入口          | 搜索入口            | 右侧边栏         |
-  | ---- | ---------- | ------------------------------------- | ----------------- | ------------------- | ---------------- |
-  | 狭窄 | <768px     | 标题 + 「更多」（文章页另有目录按钮） | 无                | 抽屉里的搜索行      | 无               |
-  | 中等 | 768–1087px | 标题 + 搜索图标 + 音乐胶囊 + 「更多」 | 胶囊 → MusicPanel | 顶栏图标 / `Ctrl+K` | 无               |
-  | 完整 | ≥1088px    | 标题 + 搜索图标 + 音乐胶囊 + 「更多」 | 胶囊 → MusicPanel | 顶栏图标 / `Ctrl+K` | 右侧 256px sticky |
+  | 档   | 视口       | 顶栏                                  | 搜索入口            | 右侧边栏         |
+  | ---- | ---------- | ------------------------------------- | ------------------- | ---------------- |
+  | 狭窄 | <768px     | 标题 + 「更多」（文章页另有目录按钮） | 抽屉里的搜索行      | 无               |
+  | 中等 | 768–1087px | 标题 + 搜索图标 + 「更多」            | 顶栏图标 / `Ctrl+K` | 无               |
+  | 完整 | ≥1088px    | 标题 + 搜索图标 + 「更多」            | 顶栏图标 / `Ctrl+K` | 右侧 256px sticky |
 
-  搜索只在 <768 收进抽屉（`AppMenu.vue` 用 `v-if="narrow"`）；音乐无 <768 入口；「更多」只画 `menu` 图标，语言只走抽屉 KSelect。管理端 `layouts/admin.vue` 在 `lg` 切侧栏 / 顶部 KSelect，独立于三档。
+  搜索只在 <768 收进抽屉（`AppMenu.vue` 用 `v-if="narrow"`）；「更多」只画 `menu` 图标，语言只走抽屉 KSelect。管理端 `layouts/admin.vue` 在 `lg` 切侧栏 / 顶部 KSelect，独立于三档。
 - **顶栏面包屑**: 非首页两行 —— 面包屑（`NuxtLinkLocale` 链接）+ 大字标题；首页只有站名。正文里不放返回按钮。层级按路径段生成，文案按 `<路径各段>.title` 查 i18n；文章详情末级用文章标题（经 `useAppBar`，SSR 用不换行空格占位）；查不到退回 `adminNav` 标签，仍没有则跳过。`aria-label` 取 `global.breadcrumb`。
 - **hero 高度**: 首块用 `min-h-(--hero-height)`（当前 30svh）并给 `<AppPage hero>`。边栏 `mt-(--sidebar-hero-offset)`（= hero + 1rem）与正文列 `:class` 必须一致；hero 与下一块之间只允许一个列间距（hero 别写 `mb-*`、下一块别写 `mt-*`）；偏移加在 sticky 元素 `margin-top` 上，不用滚动监听。`.sidebar` 的 `padding-top: 4rem` 保证边栏与正文首卡齐平。
 - **动画（GSAP）**: 唯一使用处 `pages/trans/index.vue`。`gsap` 与 `ScrollTrigger` 静态 import，`registerPlugin` 与 `matchMedia` 放 `onMounted`；`onUnmounted` 必须在 setup 同步阶段注册。补间初值取最终值，SSR 渲染真实数值。
