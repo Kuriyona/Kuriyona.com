@@ -39,12 +39,6 @@ export interface HealthHeartRate {
   metadata?: HealthMetadata;
 }
 
-export interface HealthCalories {
-  calories: number;
-  start_time: string;
-  end_time: string;
-}
-
 export interface HealthSnapshot {
   timestamp?: string;
   app_version?: string;
@@ -53,7 +47,6 @@ export interface HealthSnapshot {
   steps?: HealthStep[];
   sleep?: HealthSleep[];
   heart_rate?: HealthHeartRate[];
-  active_calories?: HealthCalories[];
 }
 
 export interface HealthDay {

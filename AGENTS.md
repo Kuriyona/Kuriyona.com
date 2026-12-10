@@ -91,7 +91,7 @@ Kuriyona.com/
 │   │   ├── sidebar/            SidebarClock · ClockDial · SidebarNav
 │   │   ├── admin/              AdminHome · AdminR2 · AdminAskBox · AdminCity · AdminCache · AdminMusic · AdminStatusNeko（按 `?tab=` 异步加载，KeepAlive）
 │   │   ├── timeline/           TimelineList（/timeline 与 /trans 共用）
-│   │   └── status/             StatusHints（按设备 / 天气 / 睡眠推测的句子）· StatusDeviceWindows/Android（设备卡片）· StatusResourceRings（CPU/内存/GPU 三个独立小圆环）· StatusScreenTimeBars（7 天屏幕时间）· StatusAppList（白名单应用最近使用时间）· StatusMusic（当前媒体）· LocationPanel（当前所在地与实时天气）· HealthPanel/HealthRings/SleepChart/HealthChart（健康数据面板）
+│   │   └── status/             StatusHints（按设备 / 天气 / 睡眠推测的句子）· StatusDeviceWindows/Android（设备卡片）· StatusResourceRings（CPU/内存/GPU 三个独立小圆环）· StatusScreenTimeBars（7 天屏幕时间）· StatusAppList（白名单应用最近使用时间）· StatusMusic（当前媒体）· LocationPanel（当前所在地与实时天气）· HealthPanel/SleepChart/HealthChart（健康数据面板）
 │   ├── composables/            自动导入：useSearch · useToast · useNav/useAboutNav · useCity · useStatusNeko · useStatusHints · useMusic · useHealth · useCodeCopy · useHeadingAnchor · useTimelineLink · useSurfaceLevel · usePageScrollLock · useCloudflareStatus · useAppBar
 │   ├── layouts/                default.vue · admin.vue（宽屏左侧 sticky 竖导航 / 窄屏顶部 KSelect，切 `/admin?tab=`）
 │   ├── pages/                  index · trans · devices · blog/{index,[slug]} · timeline · status · friends-and-links · ask-box/{index,ask} · admin/index（单路由，`?tab=`）
@@ -167,8 +167,7 @@ Kuriyona.com/
 | `StatusAppList` | `status/` | 白名单应用列表：按最近使用时间倒序；当前应用右侧时间位高亮显示「使用中」 |
 | `StatusMusic` | `status/` | 当前媒体播放状态（`/api/status` 的 `music`） |
 | `LocationPanel` | `status/`   | 当前所在地（`/api/status` 的 `city.current`）：城市地图 + 实时天气详情 |
-| `HealthPanel`     | `status/`   | 健康数据面板（`/api/health`）：步数 / 活动消耗 / 睡眠三环、步数与心率图表、睡眠阶段图例 |
-| `HealthRings`     | `status/`   | 三环进度面板（内睡眠 / 中活动 / 外步数）：主题色填充，悬浮显示 tooltip |
+| `HealthPanel`     | `status/`   | 健康数据面板（`/api/health`）：步数与心率图表、睡眠图表与阶段图例 |
 | `SleepChart`      | `status/`   | 睡眠图表：日视图为阶段时间轴（底部时间刻度），周视图为每日堆叠柱（右侧时间轴），悬浮显示 tooltip |
 | `HealthChart`     | `status/`   | 折线 / 柱状图表：心率（小时、天每半小时、周每天）、步数（周每天），悬浮显示圆点、竖线与 tooltip |
 
@@ -182,7 +181,7 @@ Kuriyona.com/
 | `/blog`                     | `pages/blog/index.vue`              | 文章列表（按语言过滤；语言标签是 button，不切换站点语言，不产生可爬的 `?lang` 链接）               |
 | `/blog/:slug`               | `pages/blog/[slug].vue`             | 文章详情（多语言、顶栏标题、目录、阅读进度；`?lang=` 只切正文版本）                                |
 | `/timeline`                 | `pages/timeline/index.vue`          | 时间线（倒序，可选 link 跳转）                                                                     |
-| `/status`                   | `pages/status/index.vue`            | 个人状态：推测句子（设备 / 天气 / 睡眠推导，规则在 `useStatusHints`）、所在地（`/api/status` 的 `city`）、Status Neko 设备（Windows 占用小圆环与白名单应用排名 / Android 电量、网络、7 天屏幕时间）、当前媒体、健康数据（`/api/health` 的步数 / 活动消耗 / 心率 / 睡眠） |
+| `/status`                   | `pages/status/index.vue`            | 个人状态：推测句子（设备 / 天气 / 睡眠推导，规则在 `useStatusHints`）、所在地（`/api/status` 的 `city`）、Status Neko 设备（Windows 占用小圆环与白名单应用排名 / Android 电量、网络、7 天屏幕时间）、当前媒体、健康数据（`/api/health` 的步数 / 心率 / 睡眠） |
 | `/friends-and-links`        | `pages/friends-and-links/index.vue` | 友链页                                                                                             |
 | `/ask-box` · `/ask-box/ask` | `pages/ask-box/*`                   | 提问箱列表 · 提交提问（Turnstile）                                                                 |
 | `/admin`                    | `pages/admin/index.vue`             | 单路由（`?tab=` 切七个功能，KeepAlive + ClientOnly）；只预渲染默认语言，带语言前缀直接 404         |

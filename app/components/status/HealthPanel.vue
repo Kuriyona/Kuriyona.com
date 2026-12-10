@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type {
-  HealthCalories,
   HealthHeartRate,
   HealthSleep,
   HealthSnapshot,
@@ -33,7 +32,6 @@ interface DayBucket {
   steps: HealthStep[];
   sleep: HealthSleep[];
   heartRate: HealthHeartRate[];
-  activeCalories: HealthCalories[];
 }
 
 const snapshots = computed(() =>
@@ -54,7 +52,6 @@ const emptyBucket = (date: string): DayBucket => ({
   steps: [],
   sleep: [],
   heartRate: [],
-  activeCalories: [],
 });
 
 /** 相对今天的本地日期 `YYYY-MM-DD`（-1 为昨天） */
@@ -111,18 +108,11 @@ const dayBuckets = computed(() => {
   for (const date of bucketDates.value) buckets.set(date, emptyBucket(date));
 
   const sleep = dedupeSleepSessions(snapshots.value.flatMap((snapshot) => snapshot.sleep ?? []));
-  const activeCalories = uniqueBy(
-    snapshots.value.flatMap((snapshot) => snapshot.active_calories ?? []),
-    (entry) => `${entry.start_time}|${entry.end_time}|${entry.calories}`,
-  );
-
   for (const step of stepRecords.value) buckets.get(localDate(step.start_time))?.steps.push(step);
   for (const session of sleep)
     buckets.get(localDate(session.session_end_time))?.sleep.push(session);
   for (const sample of heartRateSamples.value)
     buckets.get(localDate(sample.time))?.heartRate.push(sample);
-  for (const entry of activeCalories)
-    buckets.get(localDate(entry.start_time))?.activeCalories.push(entry);
 
   return buckets;
 });
@@ -161,8 +151,7 @@ const stepsOf = (steps: HealthStep[]) =>
 const bucketHasData = (bucket: DayBucket) =>
   bucket.steps.length > 0 ||
   bucket.sleep.length > 0 ||
-  bucket.heartRate.length > 0 ||
-  bucket.activeCalories.length > 0;
+  bucket.heartRate.length > 0;
 
 const weekDays = computed(() =>
   weekDates.value.map((date) => {
@@ -171,10 +160,8 @@ const weekDays = computed(() =>
   }),
 );
 
-/** 没有日期切换：始终取最近一个有数据的日子 */
-const displayDay = computed(() => [...weekDays.value].reverse().find((day) => day.hasData) ?? null);
-const bucket = computed(() => displayDay.value?.bucket ?? emptyBucket(''));
-const hasAnyData = computed(() => displayDay.value !== null);
+/** 最近 7 天里是否有任何一天有数据 */
+const hasAnyData = computed(() => weekDays.value.some((day) => day.hasData));
 
 /** 今天已有睡眠记录则展示今天，否则固定回退到昨天 */
 const sleepDates = computed(() =>
@@ -184,15 +171,6 @@ const sleepDates = computed(() =>
 );
 const sleepAnchorDate = computed(() => sleepDates.value.at(-1) ?? '');
 const sleepBucket = computed(() => dayBuckets.value.get(sleepAnchorDate.value) ?? emptyBucket(''));
-
-const activeCalories = computed(() => {
-  const entries = withoutOverlap(bucket.value.activeCalories);
-  return entries.length ? entries.reduce((sum, entry) => sum + entry.calories, 0) : null;
-});
-
-const daySteps = computed(() =>
-  bucket.value.steps.length ? Math.round(stepsOf(bucket.value.steps)) : null,
-);
 
 const sleepSessions = computed(() =>
   [...sleepBucket.value.sleep].sort(
@@ -299,9 +277,6 @@ const sleepSeconds = (sessions: HealthSleep[]) => {
 
 /** 睡眠卡片用：今天没有睡眠记录时回退到昨天的时长 */
 const sleepTotal = computed(() => sleepSeconds(sleepSessions.value));
-
-/** 三环与步数 / 活动消耗同属一个展示日，不跟随睡眠卡片的回退 */
-const bucketSleepTotal = computed(() => sleepSeconds(bucket.value.sleep));
 
 type SleepMode = 'day' | 'week';
 
@@ -544,12 +519,8 @@ const weekday = (date: string) =>
     <p v-if="updatedLabel" class="text-right text-xs text-(--color-text-3)">
       {{ updatedLabel }}
     </p>
-    <div v-if="hasAnyData" class="flex gap-3 max-sm:flex-col">
-      <KCard class="flex flex-1 items-center">
-        <HealthRings :steps="daySteps" :calories="activeCalories" :sleep="bucketSleepTotal" />
-      </KCard>
-
-      <KCard class="flex flex-1 flex-col gap-4">
+    <div v-if="hasAnyData" class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <KCard class="flex flex-col gap-4">
         <div class="flex flex-col gap-2">
           <h3 class="flex items-baseline gap-2 text-base font-bold">
             {{ $t('status.health.steps') }}
@@ -572,12 +543,28 @@ const weekday = (date: string) =>
           :unit="$t('status.health.unit.steps')" />
         <p v-else class="py-6 text-center text-sm text-(--color-text-3)">--</p>
       </KCard>
-    </div>
 
-    <KCard v-if="hasAnyData" class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-start justify-between gap-3">
+      <KCard class="flex flex-col gap-4">
         <div class="flex flex-col gap-2">
-          <h3 class="text-base font-bold">{{ $t('status.health.heart-rate') }}</h3>
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-base font-bold">{{ $t('status.health.heart-rate') }}</h3>
+            <div class="flex shrink-0 rounded-lg bg-(--color-surface-inset) p-1" role="group">
+              <button
+                v-for="option in heartRangeOptions"
+                :key="option.value"
+                type="button"
+                class="rounded-md px-2.5 py-1 text-xs"
+                :class="
+                  heartRange === option.value
+                    ? 'bg-(--color-theme) font-bold text-black'
+                    : 'k-interactive text-(--color-text-2)'
+                "
+                :aria-pressed="heartRange === option.value"
+                @click="heartRange = option.value">
+                {{ $t(option.labelKey) }}
+              </button>
+            </div>
+          </div>
           <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <p class="flex items-baseline gap-2">
               <span class="font-monos text-3xl font-bold">
@@ -603,33 +590,17 @@ const weekday = (date: string) =>
             </p>
           </div>
         </div>
-        <div class="flex rounded-lg bg-(--color-surface-inset) p-1" role="group">
-          <button
-            v-for="option in heartRangeOptions"
-            :key="option.value"
-            type="button"
-            class="rounded-md px-2.5 py-1 text-xs"
-            :class="
-              heartRange === option.value
-                ? 'bg-(--color-theme) font-bold text-black'
-                : 'k-interactive text-(--color-text-2)'
-            "
-            :aria-pressed="heartRange === option.value"
-            @click="heartRange = option.value">
-            {{ $t(option.labelKey) }}
-          </button>
-        </div>
-      </div>
 
-      <HealthChart
-        v-if="heartStats"
-        :mode="heartRange === 'hour' ? 'line' : 'bar'"
-        :points="heartChartPoints"
-        :bars="heartChartBars"
-        :x-ticks="heartRange === 'day' ? dayTicks : undefined"
-        :unit="$t('status.health.unit.bpm')" />
-      <p v-else class="py-6 text-center text-sm text-(--color-text-3)">--</p>
-    </KCard>
+        <HealthChart
+          v-if="heartStats"
+          :mode="heartRange === 'hour' ? 'line' : 'bar'"
+          :points="heartChartPoints"
+          :bars="heartChartBars"
+          :x-ticks="heartRange === 'day' ? dayTicks : undefined"
+          :unit="$t('status.health.unit.bpm')" />
+        <p v-else class="py-6 text-center text-sm text-(--color-text-3)">--</p>
+      </KCard>
+    </div>
 
     <KCard v-if="!hasAnyData" class="items-center gap-2 py-10 text-center text-(--color-text-3)">
       <KIcon name="material-symbols:monitor-heart" class="text-3xl" />
