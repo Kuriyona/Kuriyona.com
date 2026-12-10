@@ -149,9 +149,7 @@ const stepsOf = (steps: HealthStep[]) =>
   withoutOverlap(steps).reduce((sum, step) => sum + step.count, 0);
 
 const bucketHasData = (bucket: DayBucket) =>
-  bucket.steps.length > 0 ||
-  bucket.sleep.length > 0 ||
-  bucket.heartRate.length > 0;
+  bucket.steps.length > 0 || bucket.sleep.length > 0 || bucket.heartRate.length > 0;
 
 const weekDays = computed(() =>
   weekDates.value.map((date) => {
@@ -163,13 +161,20 @@ const weekDays = computed(() =>
 /** 最近 7 天里是否有任何一天有数据 */
 const hasAnyData = computed(() => weekDays.value.some((day) => day.hasData));
 
-/** 今天已有睡眠记录则展示今天，否则固定回退到昨天 */
-const sleepDates = computed(() =>
-  (weekDays.value.at(-1)?.bucket.sleep.length ?? 0) > 0
-    ? weekDates.value
-    : bucketDates.value.slice(0, WEEK_DAYS),
-);
-const sleepAnchorDate = computed(() => sleepDates.value.at(-1) ?? '');
+/** 最近一个有睡眠数据的日期；完全没有数据时回退到昨天 */
+const sleepAnchorDate = computed(() => {
+  const latest = [...bucketDates.value]
+    .reverse()
+    .find((date) => (dayBuckets.value.get(date)?.sleep.length ?? 0) > 0);
+  return latest ?? bucketDates.value.at(-2) ?? '';
+});
+
+/** 以最近睡眠日收尾的最近 7 天（日视图与周视图共用） */
+const sleepDates = computed(() => {
+  const index = bucketDates.value.indexOf(sleepAnchorDate.value);
+  if (index < 0) return weekDates.value;
+  return bucketDates.value.slice(Math.max(0, index - (WEEK_DAYS - 1)), index + 1);
+});
 const sleepBucket = computed(() => dayBuckets.value.get(sleepAnchorDate.value) ?? emptyBucket(''));
 
 const sleepSessions = computed(() =>

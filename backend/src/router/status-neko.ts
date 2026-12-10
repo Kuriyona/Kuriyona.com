@@ -13,16 +13,13 @@ type H = Handler<{ Bindings: Env }>;
 const DAY = 86_400_000;
 /** 7 天保留 + 1 天时区余量 */
 const RETENTION_DAYS = 8;
-const MAX_BODY = 256 * 1024;
+const MAX_BODY = 1024 * 1024;
 const MAX_APPS = 1000;
 const MAX_SCREEN = 7;
 const APP_LIMIT = 8;
-/** Android 载荷 schemaVersion 1，桌面端 2；更高版本拒绝 */
-const SUPPORTED_SCHEMA: Record<string, number> = {
-  'windows-desktop': 2,
-  'windows-laptop': 2,
-  android: 1,
-};
+/** `windows-*` 共用桌面 schema 2；`android-*` 支持 1（旧单项健康）与 2（按天健康）；更高版本拒绝 */
+const SUPPORTED_SCHEMA: Record<string, number> = { windows: 2, android: 2 };
+const MIN_SCHEMA: Record<string, number> = { windows: 2, android: 1 };
 const WINDOWS_ONLINE_MS = 150_000;
 const ANDROID_ONLINE_MS = 45 * 60_000;
 const DEVICE_RETENTION_DAYS = 30;
@@ -32,6 +29,8 @@ const PRUNE_INTERVAL_SEC = 3600;
 const PLATFORMS: Record<string, true> = {
   'windows-desktop': true,
   'windows-laptop': true,
+  'android-phone': true,
+  'android-tablet': true,
   android: true,
 };
 const NETWORK_TYPES: Record<string, true> = {
@@ -43,6 +42,11 @@ const NETWORK_TYPES: Record<string, true> = {
   other: true,
   none: true,
 };
+const RING_MODES: Record<string, true> = { ring: true, vibrate: true, silent: true };
+
+/** 平台家族：`windows-*` / `android-*`（含旧客户端的 `android`） */
+const platformFamily = (platform: string) =>
+  platform.startsWith('windows') ? 'windows' : 'android';
 
 const TZ_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -121,6 +125,32 @@ interface Resource {
   at: number;
 }
 
+interface Audio {
+  ringMode: string;
+  doNotDisturb: boolean;
+}
+
+interface HealthStage {
+  stage: string;
+  start: number;
+  end: number;
+}
+
+interface HealthSleepSession {
+  start: number;
+  end: number;
+  minutes: number;
+  stages: HealthStage[];
+}
+
+/** `health.days[]`：按设备本地日期分组的健康数据，字段按权限分别省略 */
+interface HealthDay {
+  date: string;
+  steps?: number;
+  heartRate?: { bpm: number; at: number }[];
+  sleep?: HealthSleepSession[];
+}
+
 interface AppUsage {
   app: string;
   lastUsedAt: number;
@@ -129,10 +159,21 @@ interface AppUsage {
 interface NormalizedPayload {
   battery?: Battery;
   network?: string;
+  audio?: Audio;
   screenUsage?: ScreenUsage[] | null;
   media?: Media | null;
   resource?: Resource;
+  healthDays?: HealthDay[];
   apps?: AppUsage[];
+}
+
+/** D1 `status_devices.payload` 的形状；每段自带采样时间，合并时逐段比较 */
+interface DevicePayload {
+  battery?: Battery & { at: number };
+  network?: { type: string; at: number };
+  audio?: Audio & { at: number };
+  media?: Media;
+  resource?: Resource;
 }
 
 /**
@@ -140,14 +181,14 @@ interface NormalizedPayload {
  * 所有时间必须带时区；`sentAt` 与采样时间允许 ±24 小时偏差，应用最后使用时间允许回溯到保留窗口。
  */
 const parsePayload = (
-  platform: string,
+  family: string,
   payload: unknown,
   now: number,
 ): { ok: true; data: NormalizedPayload } | { ok: false; message: string } => {
   if (!isPlainObject(payload)) return { ok: false, message: 'payload must be an object' };
   const out: NormalizedPayload = {};
 
-  if (platform === 'android') {
+  if (family === 'android') {
     if ('battery' in payload) {
       const battery = payload.battery;
       if (!isPlainObject(battery))
@@ -176,6 +217,19 @@ const parsePayload = (
       out.network = type;
     }
 
+    if ('audio' in payload) {
+      const audio = payload.audio;
+      if (
+        !isPlainObject(audio) ||
+        typeof audio.ringMode !== 'string' ||
+        !Object.hasOwn(RING_MODES, audio.ringMode) ||
+        typeof audio.doNotDisturb !== 'boolean'
+      ) {
+        return { ok: false, message: 'payload.audio is invalid' };
+      }
+      out.audio = { ringMode: audio.ringMode, doNotDisturb: audio.doNotDisturb };
+    }
+
     if ('screenUsage' in payload) {
       const usage = payload.screenUsage;
       if (usage === null) {
@@ -196,6 +250,99 @@ const parsePayload = (
         }
         items.sort((a, b) => a.date.localeCompare(b.date));
         out.screenUsage = items;
+      }
+    }
+
+    if ('health' in payload) {
+      const health = payload.health;
+      if (!isPlainObject(health)) return { ok: false, message: 'payload.health must be an object' };
+      // schemaVersion 1 的单项健康字段已废弃：没有 `days` 时按未知字段忽略
+      if ('days' in health) {
+        const days = health.days;
+        if (!Array.isArray(days) || days.length > MAX_SCREEN) {
+          return {
+            ok: false,
+            message: `payload.health.days must contain at most ${MAX_SCREEN} items`,
+          };
+        }
+        const parsedDays: HealthDay[] = [];
+        for (const item of days) {
+          if (!isPlainObject(item) || !isDate(item.date)) {
+            return { ok: false, message: 'payload.health.days item is invalid' };
+          }
+          const day: HealthDay = { date: item.date };
+
+          if (item.steps !== undefined) {
+            if (!isInt(item.steps)) {
+              return { ok: false, message: 'payload.health.days[].steps is invalid' };
+            }
+            day.steps = item.steps;
+          }
+
+          if (item.heartRate !== undefined) {
+            if (!Array.isArray(item.heartRate)) {
+              return { ok: false, message: 'payload.health.days[].heartRate is invalid' };
+            }
+            const samples: { bpm: number; at: number }[] = [];
+            for (const sample of item.heartRate) {
+              if (!isPlainObject(sample) || !isInt(sample.bpm, 1) || !isTime(sample.at)) {
+                return { ok: false, message: 'payload.health.days[].heartRate item is invalid' };
+              }
+              samples.push({ bpm: sample.bpm, at: Date.parse(sample.at) });
+            }
+            samples.sort((a, b) => a.at - b.at);
+            day.heartRate = samples;
+          }
+
+          if (item.sleep !== undefined) {
+            if (!Array.isArray(item.sleep)) {
+              return { ok: false, message: 'payload.health.days[].sleep is invalid' };
+            }
+            const sessions: HealthSleepSession[] = [];
+            for (const session of item.sleep) {
+              if (
+                !isPlainObject(session) ||
+                !isTime(session.start) ||
+                !isTime(session.end) ||
+                !isInt(session.minutes) ||
+                !Array.isArray(session.stages)
+              ) {
+                return { ok: false, message: 'payload.health.days[].sleep item is invalid' };
+              }
+              const stages: HealthStage[] = [];
+              for (const stage of session.stages) {
+                if (
+                  !isPlainObject(stage) ||
+                  !isText(stage.stage, 32) ||
+                  !isTime(stage.start) ||
+                  !isTime(stage.end)
+                ) {
+                  return {
+                    ok: false,
+                    message: 'payload.health.days[].sleep.stages item is invalid',
+                  };
+                }
+                stages.push({
+                  stage: stage.stage,
+                  start: Date.parse(stage.start),
+                  end: Date.parse(stage.end),
+                });
+              }
+              sessions.push({
+                start: Date.parse(session.start),
+                end: Date.parse(session.end),
+                minutes: session.minutes,
+                stages,
+              });
+            }
+            sessions.sort((a, b) => a.start - b.start);
+            day.sleep = sessions;
+          }
+
+          parsedDays.push(day);
+        }
+        parsedDays.sort((a, b) => a.date.localeCompare(b.date));
+        out.healthDays = parsedDays;
       }
     }
   } else {
@@ -292,98 +439,64 @@ interface DeviceRow {
   custom_name: string | null;
   client_version: string | null;
   last_seen_at: number;
-  battery_percent: number | null;
-  battery_charging: number | null;
-  battery_at: number | null;
-  network_type: string | null;
-  network_at: number | null;
-  media_app: string | null;
-  media_title: string | null;
-  media_artist: string | null;
-  media_album: string | null;
-  media_status: string | null;
-  media_at: number | null;
-  cpu_pct: number | null;
-  mem_used_bytes: number | null;
-  mem_total_bytes: number | null;
-  gpu_pct: number | null;
-  resource_at: number | null;
+  payload: string;
 }
 
-const emptyDevice = (platform: string, deviceName: string, sentAt: number): DeviceRow => ({
-  platform,
-  device_name: deviceName,
-  custom_name: null,
-  client_version: null,
-  last_seen_at: sentAt,
-  battery_percent: null,
-  battery_charging: null,
-  battery_at: null,
-  network_type: null,
-  network_at: null,
-  media_app: null,
-  media_title: null,
-  media_artist: null,
-  media_album: null,
-  media_status: null,
-  media_at: null,
-  cpu_pct: null,
-  mem_used_bytes: null,
-  mem_total_bytes: null,
-  gpu_pct: null,
-  resource_at: null,
-});
+const readPayload = (raw: string | null | undefined): DevicePayload => {
+  try {
+    const value: unknown = JSON.parse(raw ?? '{}');
+    return isPlainObject(value) ? (value as DevicePayload) : {};
+  } catch {
+    return {};
+  }
+};
+
+/** 逐段合并：字段未出现时保留旧值，`media: null` 清空，时间不早于已存值才覆盖 */
+const mergePayload = (
+  current: DevicePayload,
+  incoming: NormalizedPayload,
+  sentAt: number,
+): DevicePayload => {
+  const next: DevicePayload = { ...current };
+
+  if (incoming.battery && sentAt >= (current.battery?.at ?? Number.NEGATIVE_INFINITY)) {
+    next.battery = { ...incoming.battery, at: sentAt };
+  }
+  if (
+    incoming.network !== undefined &&
+    sentAt >= (current.network?.at ?? Number.NEGATIVE_INFINITY)
+  ) {
+    next.network = { type: incoming.network, at: sentAt };
+  }
+  if (incoming.audio && sentAt >= (current.audio?.at ?? Number.NEGATIVE_INFINITY)) {
+    next.audio = { ...incoming.audio, at: sentAt };
+  }
+  if (
+    incoming.resource &&
+    incoming.resource.at >= (current.resource?.at ?? Number.NEGATIVE_INFINITY)
+  ) {
+    next.resource = incoming.resource;
+  }
+  if (incoming.media === null) {
+    if (sentAt >= (current.media?.at ?? Number.NEGATIVE_INFINITY)) delete next.media;
+  } else if (
+    incoming.media &&
+    incoming.media.at >= (current.media?.at ?? Number.NEGATIVE_INFINITY)
+  ) {
+    next.media = incoming.media;
+  }
+
+  return next;
+};
 
 const DEVICE_UPSERT = `INSERT INTO status_devices (
-  platform, device_name, custom_name, client_version, last_seen_at,
-  battery_percent, battery_charging, battery_at, network_type, network_at,
-  media_app, media_title, media_artist, media_album, media_status, media_at,
-  cpu_pct, mem_used_bytes, mem_total_bytes, gpu_pct, resource_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  platform, device_name, custom_name, client_version, last_seen_at, payload
+) VALUES (?, ?, ?, ?, ?, ?)
 ON CONFLICT(platform, device_name) DO UPDATE SET
   custom_name = excluded.custom_name,
   client_version = excluded.client_version,
   last_seen_at = excluded.last_seen_at,
-  battery_percent = excluded.battery_percent,
-  battery_charging = excluded.battery_charging,
-  battery_at = excluded.battery_at,
-  network_type = excluded.network_type,
-  network_at = excluded.network_at,
-  media_app = excluded.media_app,
-  media_title = excluded.media_title,
-  media_artist = excluded.media_artist,
-  media_album = excluded.media_album,
-  media_status = excluded.media_status,
-  media_at = excluded.media_at,
-  cpu_pct = excluded.cpu_pct,
-  mem_used_bytes = excluded.mem_used_bytes,
-  mem_total_bytes = excluded.mem_total_bytes,
-  gpu_pct = excluded.gpu_pct,
-  resource_at = excluded.resource_at`;
-
-const deviceBinds = (row: DeviceRow) => [
-  row.platform,
-  row.device_name,
-  row.custom_name,
-  row.client_version,
-  row.last_seen_at,
-  row.battery_percent,
-  row.battery_charging,
-  row.battery_at,
-  row.network_type,
-  row.network_at,
-  row.media_app,
-  row.media_title,
-  row.media_artist,
-  row.media_album,
-  row.media_status,
-  row.media_at,
-  row.cpu_pct,
-  row.mem_used_bytes,
-  row.mem_total_bytes,
-  row.gpu_pct,
-  row.resource_at,
-];
+  payload = excluded.payload`;
 
 const chunk = <T>(items: T[], size: number) => {
   const out: T[][] = [];
@@ -420,13 +533,44 @@ const screenStatements = (db: D1Database, rows: ScreenUsage[], platform: string,
       .bind(...binds);
   });
 
-/** 清理过期数据：应用最后使用与屏幕时间保留 7 天，设备 30 天未上报即删。 */
+/** 按天 upsert，字段级合并：本次未出现的 steps / heartRate / sleep 保留旧值 */
+const healthStatements = (
+  db: D1Database,
+  days: HealthDay[],
+  platform: string,
+  device: string,
+  updatedAt: number,
+) =>
+  days.map((day) =>
+    db
+      .prepare(
+        `INSERT INTO status_health_days (platform, device_name, date, steps, heart_rate, sleep, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(platform, device_name, date) DO UPDATE SET
+           steps = COALESCE(excluded.steps, status_health_days.steps),
+           heart_rate = COALESCE(excluded.heart_rate, status_health_days.heart_rate),
+           sleep = COALESCE(excluded.sleep, status_health_days.sleep),
+           updated_at = excluded.updated_at`,
+      )
+      .bind(
+        platform,
+        device,
+        day.date,
+        day.steps ?? null,
+        day.heartRate ? JSON.stringify(day.heartRate) : null,
+        day.sleep ? JSON.stringify(day.sleep) : null,
+        updatedAt,
+      ),
+  );
+
+/** 清理过期数据：应用最后使用、屏幕时间与健康数据保留 7 天，设备 30 天未上报即删。 */
 export const pruneStatusNeko = async (env: Env, now = Date.now()) => {
   const cutoff = now - RETENTION_DAYS * DAY;
   const dateCutoff = new Date(cutoff).toISOString().slice(0, 10);
   await env.DB.batch([
     env.DB.prepare('DELETE FROM status_app_usage WHERE last_used_at < ?').bind(cutoff),
     env.DB.prepare('DELETE FROM status_screen_usage WHERE date < ?').bind(dateCutoff),
+    env.DB.prepare('DELETE FROM status_health_days WHERE date < ?').bind(dateCutoff),
     env.DB.prepare('DELETE FROM status_devices WHERE last_seen_at < ?').bind(
       now - DEVICE_RETENTION_DAYS * DAY,
     ),
@@ -467,15 +611,20 @@ export const uploadStatus: H = async (c) => {
   if (typeof body.platform !== 'string' || !Object.hasOwn(PLATFORMS, body.platform)) {
     return fail(400, 'invalid_payload', 'platform is not supported');
   }
-  const schema = SUPPORTED_SCHEMA[body.platform]!;
+  const family = platformFamily(body.platform);
+  const schema = SUPPORTED_SCHEMA[family]!;
   if (typeof body.schemaVersion !== 'number' || !Number.isInteger(body.schemaVersion)) {
     return fail(400, 'invalid_payload', 'schemaVersion must be an integer');
   }
   if (body.schemaVersion > schema) {
     return fail(400, 'unsupported_schema', 'schemaVersion is newer than this server');
   }
-  if (body.schemaVersion !== schema) {
-    return fail(400, 'invalid_payload', `schemaVersion for ${body.platform} must be ${schema}`);
+  if (body.schemaVersion < MIN_SCHEMA[family]!) {
+    return fail(
+      400,
+      'invalid_payload',
+      `schemaVersion for ${body.platform} must be between ${MIN_SCHEMA[family]} and ${schema}`,
+    );
   }
   if (!isText(body.deviceName) || body.deviceName.length === 0) {
     return fail(400, 'invalid_payload', 'deviceName must be 1–512 characters');
@@ -494,7 +643,7 @@ export const uploadStatus: H = async (c) => {
   if (body.mode !== undefined && body.mode !== 'merge' && body.mode !== 'overwrite') {
     return fail(400, 'invalid_payload', 'mode must be merge or overwrite');
   }
-  const parsed = parsePayload(body.platform, body.payload, now);
+  const parsed = parsePayload(family, body.payload, now);
   if (!parsed.ok) return fail(400, 'invalid_payload', parsed.message);
   const payload = parsed.data;
   const mode = body.mode === 'overwrite' ? 'overwrite' : 'merge';
@@ -503,56 +652,29 @@ export const uploadStatus: H = async (c) => {
   const deviceName = body.deviceName;
   const db = c.env.DB;
   const existing = await db
-    .prepare('SELECT * FROM status_devices WHERE platform = ? AND device_name = ?')
+    .prepare(
+      'SELECT platform, device_name, custom_name, client_version, last_seen_at, payload FROM status_devices WHERE platform = ? AND device_name = ?',
+    )
     .bind(platform, deviceName)
     .first<DeviceRow>();
 
-  // overwrite 从空快照开始；merge 从旧行开始，未出现的字段保持原值
-  const row =
-    mode === 'overwrite'
-      ? emptyDevice(platform, deviceName, sentAt)
-      : { ...(existing ?? emptyDevice(platform, deviceName, sentAt)) };
-  row.client_version = body.version;
-  if (body.customName !== undefined) {
-    const custom = typeof body.customName === 'string' ? body.customName.trim() : '';
-    row.custom_name = custom.length > 0 ? custom : null;
-  }
-  // 在线判定用服务端收到请求的时间，客户端 sentAt 只参与数据合并，避免设备时钟偏差
-  row.last_seen_at = Math.max(existing?.last_seen_at ?? 0, now);
+  // overwrite 从空快照开始；merge 从旧 payload 开始，未出现的字段保持原值
+  const merged = mergePayload(
+    mode === 'merge' ? readPayload(existing?.payload) : {},
+    payload,
+    sentAt,
+  );
 
-  if (payload.battery && sentAt >= (row.battery_at ?? Number.NEGATIVE_INFINITY)) {
-    row.battery_percent = payload.battery.percent;
-    row.battery_charging = payload.battery.charging ? 1 : 0;
-    row.battery_at = sentAt;
+  let customName: string | null;
+  if (body.customName === undefined) {
+    customName = mode === 'merge' ? (existing?.custom_name ?? null) : null;
+  } else {
+    const custom = typeof body.customName === 'string' ? body.customName.trim() : '';
+    customName = custom.length > 0 ? custom : null;
   }
-  if (payload.network !== undefined && sentAt >= (row.network_at ?? Number.NEGATIVE_INFINITY)) {
-    row.network_type = payload.network;
-    row.network_at = sentAt;
-  }
-  if (payload.resource && payload.resource.at >= (row.resource_at ?? Number.NEGATIVE_INFINITY)) {
-    row.cpu_pct = payload.resource.cpuPct;
-    row.mem_used_bytes = payload.resource.memUsedBytes;
-    row.mem_total_bytes = payload.resource.memTotalBytes;
-    row.gpu_pct = payload.resource.gpuPct;
-    row.resource_at = payload.resource.at;
-  }
-  if (payload.media === null) {
-    if (sentAt >= (row.media_at ?? Number.NEGATIVE_INFINITY)) {
-      row.media_app = null;
-      row.media_title = null;
-      row.media_artist = null;
-      row.media_album = null;
-      row.media_status = null;
-      row.media_at = sentAt;
-    }
-  } else if (payload.media && payload.media.at >= (row.media_at ?? Number.NEGATIVE_INFINITY)) {
-    row.media_app = payload.media.app;
-    row.media_title = payload.media.title;
-    row.media_artist = payload.media.artist;
-    row.media_album = payload.media.album;
-    row.media_status = payload.media.status;
-    row.media_at = payload.media.at;
-  }
+
+  // 在线判定用服务端收到请求的时间，客户端 sentAt 只参与数据合并，避免设备时钟偏差
+  const lastSeenAt = Math.max(existing?.last_seen_at ?? 0, now);
 
   const statements: D1PreparedStatement[] = [];
   if (mode === 'overwrite') {
@@ -563,11 +685,21 @@ export const uploadStatus: H = async (c) => {
       db
         .prepare('DELETE FROM status_screen_usage WHERE platform = ? AND device_name = ?')
         .bind(platform, deviceName),
+      db
+        .prepare('DELETE FROM status_health_days WHERE platform = ? AND device_name = ?')
+        .bind(platform, deviceName),
     );
   }
-  statements.push(db.prepare(DEVICE_UPSERT).bind(...deviceBinds(row)));
+  statements.push(
+    db
+      .prepare(DEVICE_UPSERT)
+      .bind(platform, deviceName, customName, body.version, lastSeenAt, JSON.stringify(merged)),
+  );
   if (payload.screenUsage && payload.screenUsage.length > 0) {
     statements.push(...screenStatements(db, payload.screenUsage, platform, deviceName));
+  }
+  if (payload.healthDays && payload.healthDays.length > 0) {
+    statements.push(...healthStatements(db, payload.healthDays, platform, deviceName, now));
   }
   if (payload.apps && payload.apps.length > 0) {
     statements.push(...appStatements(db, payload.apps, platform, deviceName));
@@ -583,8 +715,11 @@ export const uploadStatus: H = async (c) => {
       deviceName,
       receivedAt: new Date(now).toISOString(),
       applied:
-        platform === 'android'
-          ? { screenUsage: payload.screenUsage?.length ?? 0 }
+        family === 'android'
+          ? {
+              screenUsage: payload.screenUsage?.length ?? 0,
+              health: payload.healthDays?.length ?? 0,
+            }
           : { apps: payload.apps?.length ?? 0 },
     },
     200,
@@ -641,14 +776,16 @@ export const getStatus: H = async (c) => {
 
   const now = Date.now();
   const { results: devices } = await c.env.DB.prepare(
-    'SELECT * FROM status_devices ORDER BY last_seen_at DESC',
+    'SELECT platform, device_name, custom_name, client_version, last_seen_at, payload FROM status_devices ORDER BY last_seen_at DESC',
   ).all<DeviceRow>();
+
+  const snapshots = devices.map((device) => ({ device, snapshot: readPayload(device.payload) }));
 
   const [city, payloads] = await Promise.all([
     loadCityPayload(c.env),
     Promise.all(
-      devices.map(async (device) => {
-        const windows = device.platform.startsWith('windows');
+      snapshots.map(async ({ device, snapshot }) => {
+        const windows = platformFamily(device.platform) === 'windows';
         const online =
           now - device.last_seen_at <= (windows ? WINDOWS_ONLINE_MS : ANDROID_ONLINE_MS);
         const { results: screen } = await c.env.DB.prepare(
@@ -661,9 +798,10 @@ export const getStatus: H = async (c) => {
           ? await deviceApps(c.env, device.platform, device.device_name, now, online)
           : [];
 
+        const resource = snapshot.resource;
         const memPct =
-          device.mem_total_bytes && device.mem_total_bytes > 0 && device.mem_used_bytes !== null
-            ? Math.round((device.mem_used_bytes / device.mem_total_bytes) * 1000) / 10
+          resource && resource.memTotalBytes > 0
+            ? Math.round((resource.memUsedBytes / resource.memTotalBytes) * 1000) / 10
             : 0;
 
         return {
@@ -671,28 +809,26 @@ export const getStatus: H = async (c) => {
           name: device.custom_name || device.device_name,
           online,
           lastSeenAt: new Date(device.last_seen_at).toISOString(),
-          battery:
-            device.battery_percent === null && device.battery_charging === null
-              ? null
-              : {
-                  percent: device.battery_percent,
-                  charging: device.battery_charging === 1,
-                },
-          network: device.network_type,
+          battery: snapshot.battery
+            ? { percent: snapshot.battery.percent, charging: snapshot.battery.charging }
+            : null,
+          network: snapshot.network?.type ?? null,
+          audio: snapshot.audio
+            ? { ringMode: snapshot.audio.ringMode, doNotDisturb: snapshot.audio.doNotDisturb }
+            : null,
           screenUsage: screen
             .slice(-MAX_SCREEN)
             .map((item) => ({ date: item.date, screenOnSec: item.screen_on_sec })),
-          resource:
-            device.resource_at === null
-              ? null
-              : {
-                  cpuPct: device.cpu_pct ?? 0,
-                  memPct,
-                  memUsedBytes: device.mem_used_bytes ?? 0,
-                  memTotalBytes: device.mem_total_bytes ?? 0,
-                  gpuPct: device.gpu_pct ?? 0,
-                  at: new Date(device.resource_at).toISOString(),
-                },
+          resource: resource
+            ? {
+                cpuPct: resource.cpuPct,
+                memPct,
+                memUsedBytes: resource.memUsedBytes,
+                memTotalBytes: resource.memTotalBytes,
+                gpuPct: resource.gpuPct,
+                at: new Date(resource.at).toISOString(),
+              }
+            : null,
           apps,
         };
       }),
@@ -709,22 +845,106 @@ export const getStatus: H = async (c) => {
     status: string;
     at: string;
   } | null = null;
-  for (const device of devices) {
-    if (!device.media_title || device.media_at === null) continue;
-    if (music && Date.parse(music.at) >= device.media_at) continue;
+  for (const { device, snapshot } of snapshots) {
+    const media = snapshot.media;
+    if (!media?.title) continue;
+    if (music && Date.parse(music.at) >= media.at) continue;
     music = {
       device: device.custom_name || device.device_name,
       platform: device.platform,
-      app: device.media_app ?? '',
-      title: device.media_title,
-      artist: device.media_artist ?? '',
-      album: device.media_album ?? '',
-      status: device.media_status ?? '',
-      at: new Date(device.media_at).toISOString(),
+      app: media.app ?? '',
+      title: media.title,
+      artist: media.artist ?? '',
+      album: media.album ?? '',
+      status: media.status ?? '',
+      at: new Date(media.at).toISOString(),
     };
   }
 
   return c.json({ city, devices: payloads, music });
+};
+
+const parseJson = <T>(raw: string | null): T | null => {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+};
+
+/** 健康面板：返回最近更新的那台设备的按天健康数据（最近 8 天） */
+export const getStatusHealth: H = async (c) => {
+  const requested = Number(c.req.query('days'));
+  const count = Number.isInteger(requested)
+    ? Math.min(Math.max(requested, 1), RETENTION_DAYS)
+    : RETENTION_DAYS;
+  const cutoff = new Date(Date.now() - (count - 1) * DAY).toISOString().slice(0, 10);
+
+  const owner = await c.env.DB.prepare(
+    `SELECT platform, device_name FROM status_health_days
+     WHERE date >= ? ORDER BY updated_at DESC LIMIT 1`,
+  )
+    .bind(cutoff)
+    .first<{ platform: string; device_name: string }>();
+
+  c.header('cache-control', 'public, max-age=60');
+  if (!owner) return c.json({ days: [], updatedAt: null });
+
+  const { results } = await c.env.DB.prepare(
+    `SELECT date, steps, heart_rate, sleep, updated_at FROM status_health_days
+     WHERE platform = ? AND device_name = ? AND date >= ? ORDER BY date ASC`,
+  )
+    .bind(owner.platform, owner.device_name, cutoff)
+    .all<{
+      date: string;
+      steps: number | null;
+      heart_rate: string | null;
+      sleep: string | null;
+      updated_at: number;
+    }>();
+
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const days = results.map((row) => {
+    const day: {
+      date: string;
+      steps?: number;
+      heartRate?: { bpm: number; at: string }[];
+      sleep?: {
+        start: string;
+        end: string;
+        minutes: number;
+        stages: { stage: string; start: string; end: string }[];
+      }[];
+    } = { date: row.date };
+
+    if (row.steps !== null) day.steps = row.steps;
+
+    const heartRate = parseJson<{ bpm: number; at: number }[]>(row.heart_rate);
+    if (heartRate)
+      day.heartRate = heartRate.map((sample) => ({ bpm: sample.bpm, at: iso(sample.at) }));
+
+    const sleep = parseJson<HealthSleepSession[]>(row.sleep);
+    if (sleep) {
+      day.sleep = sleep.map((session) => ({
+        start: iso(session.start),
+        end: iso(session.end),
+        minutes: session.minutes,
+        stages: session.stages.map((stage) => ({
+          stage: stage.stage,
+          start: iso(stage.start),
+          end: iso(stage.end),
+        })),
+      }));
+    }
+
+    return day;
+  });
+
+  return c.json({
+    days,
+    updatedAt: results.length ? iso(Math.max(...results.map((row) => row.updated_at))) : null,
+  });
 };
 
 // ── 管理端白名单 ──

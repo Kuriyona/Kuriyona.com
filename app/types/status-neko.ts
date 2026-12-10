@@ -30,8 +30,14 @@ export interface StatusAppUsage {
   lastUsedAt: string;
 }
 
+export interface StatusAudio {
+  /** `ring` / `vibrate` / `silent` */
+  ringMode: string;
+  doNotDisturb: boolean;
+}
+
 export interface StatusDevice {
-  /** `windows-desktop` / `windows-laptop` / `android` */
+  /** `windows-desktop` / `windows-laptop` / `android-phone` / `android-tablet` */
   platform: string;
   /** `customName`，为空时回退 `deviceName` */
   name: string;
@@ -39,6 +45,7 @@ export interface StatusDevice {
   lastSeenAt: string;
   battery: StatusBattery | null;
   network: string | null;
+  audio: StatusAudio | null;
   screenUsage: StatusScreenUsage[];
   resource: StatusResource | null;
   apps: StatusAppUsage[];

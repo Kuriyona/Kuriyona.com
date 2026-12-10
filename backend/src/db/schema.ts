@@ -17,8 +17,8 @@ export const askBoxTable = sqliteTable('ask_table', {
 });
 
 /**
- * Status Neko 设备最新快照。一次上传只保留最新标量；
- * 前台区间、屏幕时间与白名单见下方三张表。
+ * Status Neko 设备最新快照：只留身份与在线信息，其余按客户端契约合并为 JSON。
+ * 屏幕时间、应用使用与白名单见下方三张表。
  */
 export const statusDevicesTable = sqliteTable(
   'status_devices',
@@ -29,22 +29,8 @@ export const statusDevicesTable = sqliteTable(
     clientVersion: text('client_version'),
     /** epoch ms */
     lastSeenAt: integer('last_seen_at').notNull(),
-    batteryPercent: integer('battery_percent'),
-    batteryCharging: integer('battery_charging'),
-    batteryAt: integer('battery_at'),
-    networkType: text('network_type'),
-    networkAt: integer('network_at'),
-    mediaApp: text('media_app'),
-    mediaTitle: text('media_title'),
-    mediaArtist: text('media_artist'),
-    mediaAlbum: text('media_album'),
-    mediaStatus: text('media_status'),
-    mediaAt: integer('media_at'),
-    cpuPct: real('cpu_pct'),
-    memUsedBytes: integer('mem_used_bytes'),
-    memTotalBytes: integer('mem_total_bytes'),
-    gpuPct: real('gpu_pct'),
-    resourceAt: integer('resource_at'),
+    /** 最新快照 JSON：battery / network / audio / media / resource / health */
+    payload: text('payload').notNull().default('{}'),
   },
   (t) => [primaryKey({ columns: [t.platform, t.deviceName] })],
 );
@@ -74,6 +60,25 @@ export const statusScreenUsageTable = sqliteTable(
     /** 设备本地日期 `YYYY-MM-DD` */
     date: text('date').notNull(),
     screenOnSec: integer('screen_on_sec').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.platform, t.deviceName, t.date] })],
+);
+
+/** Android 每日健康数据；字段按权限分别省略，保留 7 天。 */
+export const statusHealthDaysTable = sqliteTable(
+  'status_health_days',
+  {
+    platform: text('platform').notNull(),
+    deviceName: text('device_name').notNull(),
+    /** 设备本地日期 `YYYY-MM-DD` */
+    date: text('date').notNull(),
+    /** 当日累计步数 */
+    steps: integer('steps'),
+    /** JSON `[{ bpm, at }]`，时间存 epoch ms */
+    heartRate: text('heart_rate'),
+    /** JSON `[{ start, end, minutes, stages }]`，时间存 epoch ms */
+    sleep: text('sleep'),
+    updatedAt: integer('updated_at').notNull(),
   },
   (t) => [primaryKey({ columns: [t.platform, t.deviceName, t.date] })],
 );

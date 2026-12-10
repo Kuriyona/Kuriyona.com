@@ -104,7 +104,7 @@ Kuriyona.com/
 ├── scripts/                    generate-icons.ts · generate-blog-og.ts · upload-blog-og.ts · download-fonts.ts · generate-zh-hant.ts · sort-i18n.ts · check-contrast.ts · check-blog-dates.ts · tsconfig.json
 ├── backend/                    后端子包（自带 lockfile）：Cloudflare Workers + Hono + D1
 │   ├── index.ts                Worker 入口（fetch 挂 /api/*，scheduled 每小时清理过期数据）
-│   ├── src/                    env.ts · city-map.ts · amap.ts · db/schema.ts · plugin/auth.ts · router/{ask-box,r2,city,health,cache,status-neko} · utils.ts
+│   ├── src/                    env.ts · city-map.ts · amap.ts · db/schema.ts · plugin/auth.ts · router/{ask-box,r2,city,cache,status-neko} · utils.ts
 │   ├── drizzle/                SQLite 迁移
 │   └── docs/                   development / deployment / city-map / cache-purge
 ├── i18n/locales/               zh-Hans.json（默认）/ zh-Hant.json / en.json / ja.json
@@ -165,7 +165,7 @@ Kuriyona.com/
 | `StatusAppList` | `status/` | 白名单应用列表：按最近使用时间倒序；当前应用右侧时间位高亮显示「使用中」 |
 | `StatusMusic` | `status/` | 当前媒体播放状态（`/api/status` 的 `music`） |
 | `LocationPanel` | `status/`   | 当前所在地（`/api/status` 的 `city.current`）：城市地图 + 实时天气详情 |
-| `HealthPanel`     | `status/`   | 健康数据面板（`/api/health`）：步数与心率图表、睡眠图表与阶段图例 |
+| `HealthPanel`     | `status/`   | 健康数据面板（`/api/status/health`）：步数与心率图表、睡眠图表与阶段图例 |
 | `SleepChart`      | `status/`   | 睡眠图表：日视图为阶段时间轴（底部时间刻度），周视图为每日堆叠柱（右侧时间轴），悬浮显示 tooltip |
 | `HealthChart`     | `status/`   | 折线 / 柱状图表：心率（小时、天每半小时、周每天）、步数（周每天），悬浮显示圆点、竖线与 tooltip |
 
@@ -179,7 +179,7 @@ Kuriyona.com/
 | `/blog`                     | `pages/blog/index.vue`              | 文章列表（按语言过滤；语言标签是 button，不切换站点语言，不产生可爬的 `?lang` 链接）               |
 | `/blog/:slug`               | `pages/blog/[slug].vue`             | 文章详情（多语言、顶栏标题、目录、阅读进度；`?lang=` 只切正文版本）                                |
 | `/timeline`                 | `pages/timeline/index.vue`          | 时间线（倒序，可选 link 跳转）                                                                     |
-| `/status`                   | `pages/status/index.vue`            | 个人状态：推测句子（设备 / 天气 / 睡眠推导，规则在 `useStatusHints`）、所在地（`/api/status` 的 `city`）、Status Neko 设备（Windows 占用小圆环与白名单应用排名 / Android 电量、网络、7 天屏幕时间）、当前媒体、健康数据（`/api/health` 的步数 / 心率 / 睡眠） |
+| `/status`                   | `pages/status/index.vue`            | 个人状态：推测句子（设备 / 天气 / 睡眠推导，规则在 `useStatusHints`）、所在地（`/api/status` 的 `city`）、Status Neko 设备（Windows 占用小圆环与白名单应用排名 / Android 电量、网络、7 天屏幕时间）、当前媒体、健康数据（`/api/status/health` 的步数 / 心率 / 睡眠） |
 | `/friends-and-links`        | `pages/friends-and-links/index.vue` | 友链页                                                                                             |
 | `/ask-box` · `/ask-box/ask` | `pages/ask-box/*`                   | 提问箱列表 · 提交提问（Turnstile）                                                                 |
 | `/admin`                    | `pages/admin/index.vue`             | 单路由（`?tab=` 切七个功能，KeepAlive + ClientOnly）；只预渲染默认语言，带语言前缀直接 404         |
@@ -192,14 +192,13 @@ Kuriyona.com/
 | --------------------------------------------- | -------- | --------------------------------------------------------------------------------------- |
 | `GET /api/articles`                           | server/  | 文章元信息列表（无 content）                                                            |
 | `GET /api/articles/:slug`                     | server/  | 指定文章（所有语言版本）                                                                |
-| `GET /api/health`                             | backend/ | `{ days: [{ date, data }], updatedAt }`，默认最近 7 天（`?days=` 1–31），读 KV `health:<date>`；`updatedAt` 取 `health:meta`（最近一次上传的服务端接收时间，无上传为 `null`）；旧单键 `health` 作回退 |
-| `POST /api/health`                            | backend/ | 需 `X-Auth-Key`：请求体按样本自身时间（`steps`/`active_calories` 取 `start_time`、`heart_rate` 取 `time`、`sleep` 取 `session_end_time`，其余落到 `date`/`timestamp` 那天）拆到各 UTC 日期后增量合并（采样按时间键去重），`?mode=replace` 按日期整日覆盖；KV 保留 8 天（读取 7 天 + 时区余量，写入设 TTL + 清理旧键），窗口外的日期跳过，全部超出返回 400；成功时刷新 `health:meta` |
 | `GET /api/city`                               | backend/ | `{ resident, current }`（含 name/adcode/map/weather，天气按各自 adcode 查，相同则复用），读 KV `city:maps`，缺失回退杭州 |
 | `GET /api/city/amap?<参数>`                   | backend/ | 高德代理（需 `X-Auth-Key`）：注入 `AMAP_KEY`，KV 缓存 30 天；`?nocache=1` 只绕过读取    |
 | `GET /api/city/map/upload-url?adcode=`        | backend/ | R2 预签名 PUT 地址，键 `img/site/map/<adcode>.svg`                                      |
 | `PUT /api/city`                               | backend/ | 写 KV `city:maps`（只存 `{ name, adcode }`）                                            |
 | `GET /api/status`                             | backend/ | 状态页一次性数据：`{ city, devices, music }`；设备只含白名单应用，窗口标题不出接口 |
-| `POST /api/status-neko/status/v1`             | backend/ | Status Neko 客户端上传（`X-Auth-Token` 用 `AUTH_KEY`）；merge / overwrite，D1 保留 7 天 |
+| `GET /api/status/health`                      | backend/ | 健康面板：`{ days: [{ date, steps?, heartRate?, sleep? }], updatedAt }`，取最近更新的设备最近 8 天数据 |
+| `POST /api/status-neko/status/v1`             | backend/ | Status Neko 客户端上传（`X-Auth-Token` 用 `AUTH_KEY`）；merge / overwrite（body 上限 1 MiB）；schemaVersion 桌面端与 Android 均为 2（兼容 Android 1）；设备最新快照存 `status_devices.payload` JSON，健康数据按天存 `status_health_days`（均保留 7 天） |
 | `GET /api/apps`                               | backend/ | 管理端：7 天观测应用 + 白名单 + 别名 + 时长（`X-Auth-Key`）                          |
 | `PUT /api/apps`                               | backend/ | body `{ app, alias?, enabled? }`，写白名单 / 别名（`X-Auth-Key`）                     |
 | `DELETE /api/apps?app=`                       | backend/ | 移出白名单（`X-Auth-Key`）                                                             |
