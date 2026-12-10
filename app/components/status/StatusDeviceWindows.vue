@@ -27,7 +27,7 @@ const online = computed(() =>
       </KBadge>
     </div>
 
-    <div class="flex flex-col gap-5 md:flex-row md:items-start md:gap-6">
+    <div class="flex items-start gap-6">
       <div class="shrink-0">
         <StatusResourceRings v-if="device.resource" :resource="device.resource" />
         <p v-else class="py-6 text-center text-sm text-(--color-text-3)">
@@ -35,15 +35,24 @@ const online = computed(() =>
         </p>
       </div>
 
-      <div class="flex min-w-0 flex-1 flex-col gap-3">
-        <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <p class="text-sm font-bold">{{ t('status.device.usage.title') }}</p>
-          <p class="text-xs text-(--color-text-3)">{{ t('status.device.usage.desc') }}</p>
+      <div class="relative flex min-w-0 flex-1 flex-col self-stretch">
+        <div
+          class="flex flex-col gap-3"
+          :class="device.resource ? 'absolute inset-0' : ''">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <p class="text-sm font-bold">{{ t('status.device.usage.title') }}</p>
+            <p class="text-xs text-(--color-text-3)">{{ t('status.device.usage.desc') }}</p>
+          </div>
+          <StatusAppList
+            v-if="device.apps.length"
+            class="min-h-0"
+            :class="device.resource ? 'flex-1' : ''"
+            :apps="device.apps"
+            :now="props.now" />
+          <p v-else class="py-6 text-center text-sm text-(--color-text-3)">
+            {{ t('status.device.usage.empty') }}
+          </p>
         </div>
-        <StatusAppList v-if="device.apps.length" :apps="device.apps" :now="props.now" />
-        <p v-else class="py-6 text-center text-sm text-(--color-text-3)">
-          {{ t('status.device.usage.empty') }}
-        </p>
       </div>
     </div>
   </KCard>

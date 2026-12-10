@@ -56,9 +56,8 @@ const circumference = 2 * Math.PI * RADIUS;
       </KBadge>
     </div>
 
-    <div
-      class="flex flex-col gap-5 md:grid md:grid-cols-[auto_minmax(0,1fr)] md:items-start md:gap-6">
-      <div class="flex flex-row items-center justify-center gap-3 md:flex-col md:gap-3">
+    <div class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-6">
+      <div class="flex flex-col gap-3">
         <div class="flex flex-col items-center gap-3">
           <div class="relative size-20 shrink-0">
             <svg viewBox="0 0 80 80" class="size-full" aria-hidden="true">
@@ -99,8 +98,7 @@ const circumference = 2 * Math.PI * RADIUS;
           </p>
         </div>
 
-        <KDivider vertical class="md:hidden" />
-        <KDivider class="hidden md:block" />
+        <KDivider />
 
         <div class="flex items-center gap-2">
           <KIcon :name="networkIcon" class="text-lg text-(--color-text-3)" />

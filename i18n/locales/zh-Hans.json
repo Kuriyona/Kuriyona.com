@@ -114,7 +114,6 @@
   "status.device.cpu": "CPU",
   "status.device.desc": "Status Neko 的实时上报",
   "status.device.gpu": "GPU",
-  "status.device.memory": "内存",
   "status.device.network.bluetooth": "蓝牙",
   "status.device.network.cellular": "蜂窝网络",
   "status.device.network.ethernet": "有线网络",

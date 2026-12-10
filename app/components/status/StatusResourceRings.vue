@@ -11,7 +11,7 @@ const STROKE = 6;
 const rings = computed(() =>
   [
     { key: 'cpu', label: t('status.device.cpu'), value: props.resource.cpuPct },
-    { key: 'memory', label: t('status.device.memory'), value: props.resource.memPct },
+    { key: 'memory', label: 'RAM', value: props.resource.memPct },
     { key: 'gpu', label: t('status.device.gpu'), value: props.resource.gpuPct },
   ].map((ring) => ({
     ...ring,
@@ -24,9 +24,9 @@ const circumference = 2 * Math.PI * RADIUS;
 </script>
 
 <template>
-  <div class="flex flex-row flex-wrap justify-center gap-4 md:flex-col md:justify-start md:gap-3">
+  <div class="flex flex-col gap-2">
     <div v-for="ring in rings" :key="ring.key" class="flex flex-col items-center gap-1">
-      <div class="relative size-16 shrink-0">
+      <div class="relative size-10 shrink-0">
         <svg viewBox="0 0 64 64" class="size-full" aria-hidden="true">
           <g transform="rotate(-90 32 32)">
             <circle
@@ -49,11 +49,10 @@ const circumference = 2 * Math.PI * RADIUS;
               :stroke-dashoffset="circumference * (1 - ring.progress)" />
           </g>
         </svg>
-        <span class="absolute inset-0 grid place-items-center font-monos text-xs font-bold">
-          {{ ring.display }}
-        </span>
       </div>
-      <span class="text-xs text-(--color-text-2)">{{ ring.label }}</span>
+      <span class="whitespace-nowrap font-monos text-[0.625rem] text-(--color-text-2)">
+        {{ ring.label }} {{ ring.display }}
+      </span>
     </div>
   </div>
 </template>

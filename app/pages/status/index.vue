@@ -57,7 +57,7 @@ const devices = computed(() =>
         <KIcon name="material-symbols:devices-off" class="text-3xl" />
         <p>{{ $t('status.device.no-data') }}</p>
       </KCard>
-      <template v-else>
+      <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <StatusDeviceWindows
           v-for="device in devices.filter((item) => item.platform.startsWith('windows'))"
           :key="`${device.platform}:${device.lastSeenAt}`"
@@ -68,7 +68,7 @@ const devices = computed(() =>
           :key="`${device.platform}:${device.lastSeenAt}`"
           :device="device"
           :now="now" />
-      </template>
+      </div>
     </section>
 
     <section class="flex flex-col gap-4">

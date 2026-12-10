@@ -114,7 +114,6 @@
   "status.device.cpu": "CPU",
   "status.device.desc": "Live reports from Status Neko",
   "status.device.gpu": "GPU",
-  "status.device.memory": "Memory",
   "status.device.network.bluetooth": "Bluetooth",
   "status.device.network.cellular": "Cellular",
   "status.device.network.ethernet": "Ethernet",

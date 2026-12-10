@@ -160,11 +160,11 @@ Kuriyona.com/
 | `SidebarClock`    | `sidebar/`  | 右侧边栏时钟：表盘 + 时间 + 日/周/月/年进度条（SSR 占位符） |
 | `SidebarNav`      | `sidebar/`  | 右侧边栏站点导航（当前页高亮）                           |
 | `TimelineList`    | `timeline/` | 时间线条目列表                                           |
-| `StatusDeviceWindows` | `status/` | Windows 设备卡片：CPU/内存/GPU 三个独立小圆环 + 在线状态 + 白名单应用堆叠排名 |
+| `StatusDeviceWindows` | `status/` | Windows 设备卡片：CPU / RAM / GPU 小圆环 + 在线状态 + 白名单应用堆叠排名 |
 | `StatusDeviceAndroid` | `status/` | Android 设备卡片：环形电量、网络、最近 7 天屏幕时间、更新时间 |
-| `StatusResourceRings` | `status/` | CPU / 内存 / GPU 三个独立小圆环（宽屏纵向、窄屏横向） |
+| `StatusResourceRings` | `status/` | CPU / RAM / GPU 三个小圆环（百分比在环外文字里） |
 | `StatusScreenTimeBars` | `status/` | 最近 7 天屏幕时间柱状图（每项悬浮显示日期与时长） |
-| `StatusAppList` | `status/` | 白名单应用列表：按最近使用时间倒序，当前应用置顶并显示相对时间 |
+| `StatusAppList` | `status/` | 白名单应用列表：按最近使用时间倒序；当前应用右侧时间位高亮显示「使用中」 |
 | `StatusMusic` | `status/` | 当前媒体播放状态（`/api/status` 的 `music`） |
 | `LocationPanel` | `status/`   | 当前所在地（`/api/status` 的 `city.current`）：城市地图 + 实时天气详情 |
 | `HealthPanel`     | `status/`   | 健康数据面板（`/api/health`）：步数 / 活动消耗 / 睡眠三环、步数与心率图表、睡眠阶段图例 |
