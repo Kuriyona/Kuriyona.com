@@ -42,6 +42,7 @@
     },
     {
       "name": "Lenovo ThinkPad X270",
+      "retired": true,
       "specs": [
         { "labelKey": "devices.specs.processor", "value": "Intel Core i5-6300U" },
         { "labelKey": "devices.specs.gpu", "value": "Intel HD Graphics 520" },
